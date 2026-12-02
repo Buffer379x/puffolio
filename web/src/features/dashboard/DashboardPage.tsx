@@ -28,6 +28,8 @@ import {
 
 const TOTAL = 'overview-total';
 interface Results {
+  /** The widgets and settings these results answer; older ones still show while new load. */
+  key: string;
   items: WidgetResult[];
   /** All liquids, or undefined when unknown. */
   total?: number;
@@ -63,6 +65,7 @@ export function DashboardPage() {
   const widgets = draft?.widgets ?? layout.data?.widgets ?? [];
   // The order does not change what a widget shows, so reordering does not query again.
   const content = JSON.stringify([...widgets].sort((x, y) => (x.id < y.id ? -1 : 1)));
+  const queryKey = content + '|' + preferences.shelfLifeMonths;
   const query = useLoad<Results>(
     async (s) => {
       // Totals the widgets do not carry: the whole collection, and the base of each
@@ -84,6 +87,7 @@ export function DashboardPage() {
       ]);
       const count = (id: string) => more?.items?.find((r) => r.id === id && !r.error)?.count;
       return {
+        key: queryKey,
         items: main.items ?? [],
         total: count(TOTAL),
         all: Object.fromEntries(widgets.map((w) => [w.id, ownFilter(w.filters) ? count('all-' + w.id) : count(TOTAL)])),
@@ -132,6 +136,9 @@ export function DashboardPage() {
   const open: Open = (liquid, list) => setDetail({ liquid, list });
   const go = (url: string) => navigate(url);
   const results = query.data;
+  // Until the query for exactly these widgets has answered, a widget without a result is
+  // loading, not empty: the query starts in an effect, one render after the layout arrives.
+  const pending = query.loading || results?.key !== queryKey;
   const empty = results?.total === 0 && !draft;
   const loadError = layout.error || (query.error && !results ? query.error : undefined);
 
@@ -159,7 +166,7 @@ export function DashboardPage() {
             result={result}
             field={field}
             all={results?.all[w.id]}
-            loading={query.loading}
+            loading={pending}
             late={late}
             go={go}
           />
@@ -177,7 +184,7 @@ export function DashboardPage() {
             <div className="widget__body">
               {result ? (
                 <WidgetBody w={w} result={result} field={field} tags={tags.data} onOpen={open} go={go} />
-              ) : query.loading ? (
+              ) : pending ? (
                 late && <WidgetSkeleton />
               ) : (
                 <p className="widget__none">Keine Daten für dieses Widget.</p>
@@ -326,7 +333,7 @@ export function DashboardPage() {
       ) : (
         <div
           className={'widgets ' + (draft ? 'widgets--editing' : '')}
-          aria-busy={query.loading || undefined}
+          aria-busy={pending || undefined}
         >
           {!!query.error && results && (
             <div className="widgets__notice">
@@ -352,7 +359,7 @@ export function DashboardPage() {
                     result={results?.items.find((r) => r.id === w.id)}
                     field={fields.find((f) => f.id === w.fieldId)}
                     all={results?.all[w.id]}
-                    loading={query.loading}
+                    loading={pending}
                     late={late}
                     go={go}
                   />

@@ -43,6 +43,7 @@ function setup({
   role = 'admin',
   fields = [],
   navigate = vi.fn(),
+  layoutDelay = 0,
 }: {
   widgets?: Widget[];
   results?: Record<string, object>;
@@ -50,6 +51,8 @@ function setup({
   role?: string;
   fields?: Field[];
   navigate?: (url: string) => void;
+  /** Lets the layout answer after the first query, the one for no widgets. */
+  layoutDelay?: number;
 }) {
   const puts: any[] = [];
   const queries: any[] = [];
@@ -69,7 +72,10 @@ function setup({
       puts.push(body);
       return new Response(JSON.stringify({ ...body, version: body.version + 1 }));
     }
-    if (url.endsWith('/dashboard')) return new Response(JSON.stringify({ version: 1, widgets }));
+    if (url.endsWith('/dashboard')) {
+      if (layoutDelay) await new Promise((r) => setTimeout(r, layoutDelay));
+      return new Response(JSON.stringify({ version: 1, widgets }));
+    }
     return new Response('{"items":[]}');
   });
   render(
@@ -137,6 +143,18 @@ it('leaves an unchanged draft at once and keeps a changed one when the question 
   expect(window.dispatchEvent(new Event('puffolio-before-navigate', { cancelable: true }))).toBe(false);
 });
 
+it('never shows a widget as empty while its first result is on the way', async () => {
+  // Every text ever inserted, so a state that lasts one render is caught too.
+  const seen: string[] = [];
+  const mo = new MutationObserver((records) =>
+    records.forEach((r) => r.addedNodes.forEach((n) => seen.push(n.textContent ?? ''))),
+  );
+  mo.observe(document.body, { childList: true, subtree: true });
+  setup({ widgets: [widget('n', 'count', { size: 'small' })], results: { n: { count: 5 } }, layoutDelay: 20 });
+  expect(await screen.findByText('in der Sammlung')).toBeVisible();
+  mo.disconnect();
+  expect(seen.filter((t) => t.includes('Keine Daten'))).toEqual([]);
+});
 it('orders with the menu, changes the width in the dialog and saves the whole layout', async () => {
   const { puts, queries } = setup({
     widgets: [widget('A', 'count', { size: 'small' }), widget('B', 'recent', { size: 'wide', limit: 5 })],
