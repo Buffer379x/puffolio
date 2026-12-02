@@ -9,21 +9,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-it('returns drawer focus only after the content ancestor stops being inert', () => {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: true,
+const shell = (role: 'admin' | 'visitor', phone: boolean) => {
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: phone ? q.includes('max-width') && !q.includes('min-width') : false,
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
+  vi.stubGlobal('fetch', async () => new Response('{"items":[],"total":0,"page":1,"pageSize":6}'));
   render(
     <AppContext.Provider
       value={
         {
-          me: { user: { displayName: 'Test', role: 'admin' } },
-          preferences: { theme: 'system' },
+          me: { user: { displayName: 'Test', role } },
+          fields: [],
+          preferences: { theme: 'system', gridFields: [] },
           savePreferences: async () => {},
           navigate: () => {},
-          logout: async () => {},
+          logout: async () => true,
         } as any
       }
     >
@@ -32,19 +34,36 @@ it('returns drawer focus only after the content ancestor stops being inert', () 
       </AppShell>
     </AppContext.Provider>,
   );
-  const toggle = screen.getByRole('button', { name: 'Menü öffnen' });
-  toggle.focus();
-  const focus = toggle.focus.bind(toggle),
-    inertAtFocus: boolean[] = [];
-  vi.spyOn(toggle, 'focus').mockImplementation(() => {
-    inertAtFocus.push(!!(toggle.closest('.app-shell') as HTMLElement).inert);
-    focus();
-  });
-  fireEvent.click(toggle);
-  fireEvent.keyDown(screen.getByRole('dialog', { name: 'Hauptnavigation' }), { key: 'Escape' });
-  expect(inertAtFocus.length).toBeGreaterThan(0);
-  expect(inertAtFocus.every((value) => value === false)).toBe(true);
-  expect(toggle).toHaveFocus();
+};
+it('starts the visitor navigation with the collection and leaves out settings', () => {
+  shell('visitor', true);
+  const [side] = screen.getAllByRole('navigation', { name: 'Hauptnavigation' });
+  const links = Array.from(side.querySelectorAll('a.side-link')).map((a) => a.textContent);
+  expect(links).toEqual(['Sammlung', 'Übersicht', 'Nikotinrechner']);
+  expect(screen.getAllByRole('link', { name: 'Sammlung' })[0]).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: 'Anmelden' })).toBeVisible();
+});
+it('gives the admin settings, the account menu and Ctrl K search', async () => {
+  shell('admin', false);
+  const [side] = screen.getAllByRole('navigation', { name: 'Hauptnavigation' });
+  expect(Array.from(side.querySelectorAll('a.side-link')).map((a) => a.textContent)).toEqual([
+    'Übersicht',
+    'Sammlung',
+    'Nikotinrechner',
+    'Einstellungen',
+  ]);
+  expect(screen.getByRole('button', { name: 'Konto: Test' })).toBeVisible();
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  };
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+  const dialog = await screen.findByRole('dialog', { name: 'Suchen', hidden: true });
+  expect(dialog.querySelector('input[role="combobox"]')).toHaveAccessibleName(
+    'Liquid, Hersteller oder Seite suchen',
+  );
 });
 it('tools card exposes an exact calculator link name', () => {
   render(

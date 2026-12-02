@@ -1,0 +1,115 @@
+
+/* ================= Liquid editor ================= */
+.editor {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+.editor__media {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.editor__image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.editor__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+.editor__wide {
+  grid-column: 1 / -1;
+}
+.editor__name {
+  height: 44px;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+@media (max-width: 759px) {
+  .editor {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+  .editor__media {
+    position: static;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: start;
+  }
+  .editor__media > :not(.editor__image) {
+    grid-column: 2;
+  }
+  .editor__image {
+    grid-row: span 3;
+  }
+  .editor__fields {
+    grid-template-columns: 1fr;
+  }
+}
+.color-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-md);
+}
+.color-input__swatch {
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 3px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+.color-input__swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color-input__swatch::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+.crop {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--stage);
+  touch-action: none;
+  cursor: grab;
+}
+.crop img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.crop__frame {
+  position: absolute;
+  inset: 8%;
+  border: 2px solid var(--brand-white);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 999px var(--scrim);
+  pointer-events: none;
+}
+.crop__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--text-muted);
+}
+.crop__controls input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+

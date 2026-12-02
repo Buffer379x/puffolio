@@ -1,0 +1,106 @@
+
+/* ================= Calculator ================= */
+.calculator__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  max-width: 1080px;
+}
+.calculator__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+@media (max-width: 899px) {
+  .calculator__grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 379px) {
+  .calculator__pair {
+    grid-template-columns: 1fr;
+  }
+}
+.calc-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+.calc-hero__item {
+  display: grid;
+  gap: 2px;
+}
+.calc-hero__value {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.025em;
+  font-stretch: var(--font-label-stretch);
+}
+.mixbar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin-bottom: var(--space-3);
+}
+.mixbar__seg {
+  flex-basis: 0;
+  min-width: 4px;
+  background: var(--swatch);
+}
+.mixbar__seg:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.mixbar__seg:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.mixbar__seg:only-child {
+  border-radius: 4px;
+}
+.calc-help {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.calc-help summary {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.calc-help p {
+  margin-top: var(--space-2);
+  max-width: 64ch;
+}
+
+
+/* /tools: the list of tools (today one). */
+.tool-list {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tool-list__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-lg);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.tool-list__link:hover {
+  background: var(--surface-hover);
+}
+.tool-list__link > span {
+  display: grid;
+  gap: var(--space-1);
+}

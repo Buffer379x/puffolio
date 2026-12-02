@@ -27,7 +27,7 @@ export function LiquidEditor(props: LiquidEditorProps) {
       <Dialog
         title="Liquid bearbeiten"
         width="wide"
-        liquid
+        className="dialog--liquid"
         onClose={props.onClose}
         footer={<Button onClick={props.onClose}>Schließen</Button>}
       >
@@ -107,7 +107,7 @@ function LiquidEditorForm({ liquid, duplicate = false, onClose, onSaved }: Liqui
       <Dialog
         title={isNew ? 'Liquid hinzufügen' : 'Liquid bearbeiten'}
         width="wide"
-        liquid
+        className="dialog--liquid"
         onClose={close}
         footer={
           <>

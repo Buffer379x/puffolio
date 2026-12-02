@@ -1,0 +1,76 @@
+
+/* ================= Auth ================= */
+.auth {
+  display: grid;
+  place-items: center;
+  min-height: calc(100dvh - 37px);
+  padding: var(--space-8) var(--space-4);
+  background: var(--bg);
+}
+.auth__card {
+  display: grid;
+  gap: var(--space-4);
+  width: min(420px, 100%);
+  padding: var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+.auth__brand {
+  justify-self: start;
+  margin-bottom: var(--space-4);
+}
+.auth__brand img {
+  height: 32px;
+  width: auto;
+}
+.auth__title {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-2xl);
+}
+.auth__text {
+  color: var(--text-muted);
+  margin-top: calc(-1 * var(--space-2));
+}
+.auth__submit {
+  width: 100%;
+  height: 44px;
+}
+.auth__foot {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.auth__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+@media (max-width: 479px) {
+  .auth__card {
+    padding: var(--space-6) var(--space-5);
+    border: 0;
+    background: none;
+  }
+}
+
+.calc-mix {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.mix-bottle {
+  width: 96px;
+  height: auto;
+}
+.calculator__grid {
+  max-width: none;
+}
+
+.auth:focus {
+  outline: none;
+  box-shadow: none;
+}

@@ -10,6 +10,7 @@ import { SettingsPage } from '../features/settings/SettingsPage';
 import { ToolsPage } from '../features/tools/ToolsPage';
 import { NicotineCalculator } from '../features/tools/NicotineCalculator';
 import { Dialog, Button, ErrorMessage } from '../components/ui';
+import { Empty } from '../ui/display';
 export function App() {
   const [me, setMe] = useState<Me>();
   const [mode, setMode] = useState<'setup' | 'login'>('login');
@@ -36,7 +37,14 @@ export function App() {
             }
           } catch (e) {
             if (!(e instanceof APIError) || e.status !== 401) throw e;
-            if (active) setMe(VISITOR);
+            if (active) {
+              setMe(VISITOR);
+              // Visitors start in the collection; "Übersicht" stays one click away.
+              if (location.pathname === '/') {
+                history.replaceState(null, '', '/liquids' + location.search);
+                setRoute('/liquids' + location.search);
+              }
+            }
           }
       } catch (e) {
         if (active) setError(e);
@@ -79,20 +87,22 @@ export function App() {
     setRoute(url);
     if (changesPage) setTimeout(() => document.getElementById('main')?.focus(), 0);
   };
+  /** Resolves false when the user keeps unsaved changes instead. */
   const logout = async () => {
     const event = new Event('puffolio-before-navigate', { cancelable: true });
     if (
       !window.dispatchEvent(event) &&
       !window.confirm('Ungespeicherte Änderungen verwerfen und abmelden?')
     )
-      return;
+      return false;
     await api('/auth/logout', 'POST');
     setCSRF('');
     setMe(VISITOR);
     setExpired(false);
     setMode('login');
-    history.replaceState(null, '', '/dashboard');
-    setRoute('/dashboard');
+    history.replaceState(null, '', '/liquids');
+    setRoute('/liquids');
+    return true;
   };
   const login = (next: Me) => {
     setCSRF(next.csrfToken);
@@ -145,10 +155,10 @@ export function App() {
           ) : path === '/dashboard' || path === '/' || path === '/login' ? (
             <DashboardPage />
           ) : (
-            <>
-              <h1>Seite nicht gefunden</h1>
-              <Button onClick={() => navigate('/dashboard')}>Dashboard öffnen</Button>
-            </>
+            <NotFound
+              start={signedIn ? '/dashboard' : '/liquids'}
+              onGo={(url) => navigate(url)}
+            />
           )}
         </AppShell>
       </DataProvider>
@@ -159,5 +169,27 @@ export function App() {
         </Dialog>
       )}
     </>
+  );
+}
+
+function NotFound({ start, onGo }: { start: string; onGo: (url: string) => void }) {
+  return (
+    <div className="not-found">
+      <h1 className="page-header__title label-type" tabIndex={-1}>
+        Seite nicht gefunden
+      </h1>
+      <Empty title="Diese Adresse gibt es in Puffolio nicht." icon="search">
+        Vielleicht ist der Link veraltet. Die Sammlung und die Übersicht sind über die Navigation
+        erreichbar.
+      </Empty>
+      <div className="not-found__actions">
+        <Button variant="primary" onClick={() => onGo(start)}>
+          {start === '/liquids' ? 'Zur Sammlung' : 'Zur Übersicht'}
+        </Button>
+        <Button onClick={() => onGo(start === '/liquids' ? '/dashboard' : '/liquids')}>
+          {start === '/liquids' ? 'Zur Übersicht' : 'Zur Sammlung'}
+        </Button>
+      </div>
+    </div>
   );
 }
