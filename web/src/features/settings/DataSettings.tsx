@@ -1,209 +1,187 @@
 import { useState } from 'react';
 import { api, upload, download } from '../../app/api';
-import { useApp, useAction, useLoad } from '../../app/state';
-import type { Liquid, Page } from '../../app/types';
-import { Button, ErrorMessage, Panel, Dialog, Confirm, Empty } from '../../components/ui';
-import { saveBlob, formatDate } from '../fields/values';
-interface Preview {
+import { useApp, useAction } from '../../app/state';
+import { ErrorMessage } from '../../components/ui';
+import { Button } from '../../ui/controls';
+import { Notice, Panel } from '../../ui/display';
+import { Icon } from '../../ui/icons';
+import { Dialog, useToast } from '../../ui/overlays';
+import { saveBlob } from '../fields/values';
+import { useHeadingLevel } from './headingLevel';
+
+export interface ImportPreview {
   token: string;
   counts: { liquids: number; fields: number; media: number };
   warnings: string[];
 }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The collection as a Puffolio ZIP, and back in: first a preview, then the import. */
 export function DataSettings() {
+  const level = useHeadingLevel();
   const { refresh } = useApp();
-  const [preview, setPreview] = useState<Preview>();
-  const [notice, setNotice] = useState('');
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [permanent, setPermanent] = useState<Liquid>();
-  const a = useAction();
-  const trash = useLoad(
-    (s) =>
-      api<Page<Liquid>>('/liquids?trash=true&page=' + page + '&pageSize=24', 'GET', undefined, s),
-    [page],
-  );
-  const reload = () => {
-    trash.reload();
-    setSelected([]);
+  const toast = useToast();
+  const [preview, setPreview] = useState<ImportPreview & { name: string }>();
+  const [over, setOver] = useState(false);
+  const exporting = useAction();
+  const checking = useAction();
+  const importing = useAction();
+  const check = (file: File | undefined) => {
+    if (!file || checking.busy) return;
+    void checking.run(async () => {
+      const p = await upload<ImportPreview>('/imports/preview', file);
+      importing.setError(undefined);
+      setPreview({ ...p, name: file.name });
+    });
   };
+  const liquids = preview?.counts.liquids ?? 0;
   return (
-    <>
-      <Panel title="Export / Import">
-        <div className="actions">
-          <Button
-            onClick={() =>
-              void a.run(async () =>
-                saveBlob(await download('/exports', {}), 'puffolio-sammlung.zip'),
-              )
-            }
+    <div className="stack-5">
+      <Panel
+        title="Exportieren"
+        headingLevel={level}
+        subtitle="Liquids, Felder, Tags, Bilder, Ansichten und Übersicht als eine ZIP-Datei."
+      >
+        <div className="stack-3">
+          <div>
+            <Button
+              icon="download"
+              loading={exporting.busy}
+              onClick={() =>
+                void exporting.run(async () => {
+                  saveBlob(await download('/exports', {}), 'puffolio-sammlung.zip');
+                  toast('Export heruntergeladen: puffolio-sammlung.zip');
+                })
+              }
+            >
+              Sammlung exportieren
+            </Button>
+          </div>
+          <ErrorMessage error={exporting.error} />
+        </div>
+      </Panel>
+      <Panel
+        title="Importieren"
+        headingLevel={level}
+        subtitle="Übernimmt einen Puffolio-Export in diese Sammlung."
+      >
+        <div className="stack-4">
+          <Notice tone="info" title="Der Import ergänzt, er ersetzt nichts.">
+            Liquids kommen hinzu, Felder und Tags werden angehängt. Vorhandene Einträge bleiben
+            unverändert. Vor dem Import steht eine Vorschau.
+          </Notice>
+          <label
+            className={'dropzone' + (over ? ' is-over' : '')}
+            aria-busy={checking.busy || undefined}
+            onDragOver={(e) => {
+              if (!e.dataTransfer.types.includes('Files')) return;
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              check(e.dataTransfer.files[0]);
+            }}
           >
-            Gesamte Sammlung exportieren
-          </Button>
-          <label className="button secondary upload-button">
-            Import prüfen
+            <Icon name="upload" size="lg" />
+            {checking.busy ? (
+              <span role="status">Datei wird geprüft …</span>
+            ) : (
+              <span>
+                <strong>ZIP-Datei wählen</strong> oder hierher ziehen
+              </span>
+            )}
+            <span className="field__hint">Puffolio-Export, bis 100 MiB</span>
             <input
               type="file"
               aria-label="Importdatei"
               accept=".zip,application/zip"
-              disabled={a.busy}
+              className="visually-hidden"
+              disabled={checking.busy}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = '';
-                if (file)
-                  void a.run(async () =>
-                    setPreview(await upload<Preview>('/imports/preview', file)),
-                  );
+                check(file);
               }}
             />
           </label>
+          <ErrorMessage error={checking.error} />
+          <p className="field__hint">
+            Größere Exporte lassen sich offline über die Kommandozeile importieren, siehe{' '}
+            <a href="/help/backup-restore.md" target="_blank" rel="noreferrer">
+              Anleitung zu Sicherung und Import
+              <span className="visually-hidden"> (öffnet in neuem Tab)</span>
+            </a>
+            .
+          </p>
         </div>
-        <ErrorMessage error={a.error} />
-        {notice && <p role="status">{notice}</p>}
-      </Panel>
-      <Panel title="Papierkorb">
-        <p className="muted panel-note">Gelöschte Liquids bleiben 30 Tage wiederherstellbar.</p>
-        <ErrorMessage error={trash.error} />
-        {trash.loading && <p role="status">Laden…</p>}
-        {selected.length > 0 && (
-          <div className="selection-bar">
-            <span>{selected.length} ausgewählt</span>
-            <Button
-              onClick={() =>
-                void a.run(async () => {
-                  await api('/liquids/bulk', 'POST', { ids: selected, action: 'restore' });
-                  reload();
-                })
-              }
-            >
-              Auswahl wiederherstellen
-            </Button>
-          </div>
-        )}
-        {trash.data?.items.length === 0 && <Empty>Der Papierkorb ist leer.</Empty>}
-        <div className="trash-list">
-          {trash.data?.items.map((l) => (
-            <div className="setting-line" key={l.id}>
-              <label className="check-row">
-                <input
-                  type="checkbox"
-                  aria-label={`${l.name} auswählen`}
-                  checked={selected.includes(l.id)}
-                  onChange={(e) =>
-                    setSelected(
-                      e.target.checked ? [...selected, l.id] : selected.filter((id) => id !== l.id),
-                    )
-                  }
-                />
-                <strong>{l.name}</strong>
-              </label>
-              <div className="actions">
-                <Button
-                  onClick={() =>
-                    void a.run(async () => {
-                      await api('/liquids/' + l.id + '/restore', 'POST', { version: l.version });
-                      reload();
-                    })
-                  }
-                >
-                  Wiederherstellen
-                </Button>
-                <Button variant="danger" onClick={() => setPermanent(l)}>
-                  Endgültig löschen
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-        {(page > 1 || (trash.data?.total || 0) > 24) && (
-          <div className="pagination">
-            <Button
-              disabled={page === 1}
-              onClick={() => {
-                setPage(page - 1);
-                setSelected([]);
-              }}
-            >
-              Zurück
-            </Button>
-            <span>Seite {page}</span>
-            <Button
-              disabled={!trash.data || page * 24 >= trash.data.total}
-              onClick={() => {
-                setPage(page + 1);
-                setSelected([]);
-              }}
-            >
-              Weiter
-            </Button>
-          </div>
-        )}
       </Panel>
       {preview && (
         <Dialog
           title="Import prüfen"
+          size="sm"
           onClose={() => setPreview(undefined)}
           footer={
             <>
               <Button onClick={() => setPreview(undefined)}>Abbrechen</Button>
               <Button
                 variant="primary"
-                disabled={a.busy}
-                onClick={() =>
-                  void a.run(async () => {
-                    const result = await api<{ liquids?: number }>('/imports', 'POST', {
-                      token: preview.token,
-                      confirm: true,
-                    });
+                loading={importing.busy}
+                onClick={() => {
+                  if (importing.busy) return;
+                  void importing.run(async () => {
+                    await api('/imports', 'POST', { token: preview.token, confirm: true });
                     setPreview(undefined);
                     await refresh();
-                    setNotice('Import abgeschlossen.');
-                    reload();
-                  })
-                }
+                    toast(
+                      liquids
+                        ? `Import abgeschlossen: ${plural(liquids, 'Liquid', 'Liquids')} übernommen`
+                        : 'Import abgeschlossen',
+                    );
+                  });
+                }}
               >
-                Importieren
+                {liquids ? `${plural(liquids, 'Liquid', 'Liquids')} importieren` : 'Importieren'}
               </Button>
             </>
           }
         >
-          <dl className="details-grid">
-            {Object.entries(preview.counts).map(([key, value]) => (
-              <div key={key}>
-                <dt>{{ liquids: 'Liquids', fields: 'Felder', media: 'Bilder' }[key] || key}</dt>
-                <dd>{value}</dd>
+          <div className="stack-4">
+            <p className="section-text import-preview__file">{preview.name}</p>
+            <dl className="facts">
+              <div className="facts__item">
+                <dt>Liquids</dt>
+                <dd className="num">{preview.counts.liquids}</dd>
               </div>
-            ))}
-          </dl>
-          {preview.warnings?.length > 0 && (
-            <ul>
-              {preview.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          )}
-          <ErrorMessage error={a.error} />
+              <div className="facts__item">
+                <dt>Felder</dt>
+                <dd className="num">{preview.counts.fields}</dd>
+              </div>
+              <div className="facts__item">
+                <dt>Bilder</dt>
+                <dd className="num">{preview.counts.media}</dd>
+              </div>
+            </dl>
+            {preview.warnings?.length > 0 && (
+              <Notice tone="warning" title="Hinweise zur Datei">
+                <ul className="import-preview__warnings">
+                  {preview.warnings.map((w, i) => (
+                    <li key={i}>{w}</li>
+                  ))}
+                </ul>
+              </Notice>
+            )}
+            <Notice tone="neutral">
+              Felder und Tags kommen als eigene hinzu, auch bei gleichem Namen. Vorhandene
+              Liquids bleiben unverändert.
+            </Notice>
+            <ErrorMessage error={importing.error} />
+          </div>
         </Dialog>
       )}
-      {permanent && (
-        <Confirm
-          title="Endgültig löschen?"
-          danger
-          onCancel={() => setPermanent(undefined)}
-          onConfirm={() =>
-            void a.run(async () => {
-              await api('/liquids/' + permanent.id + '?permanent=true', 'DELETE', {
-                version: permanent.version,
-                confirm: true,
-              });
-              setPermanent(undefined);
-              reload();
-            })
-          }
-        >
-          <p>„{permanent.name}“ wird dauerhaft entfernt.</p>
-          <ErrorMessage error={a.error} />
-        </Confirm>
-      )}
-    </>
+    </div>
   );
 }

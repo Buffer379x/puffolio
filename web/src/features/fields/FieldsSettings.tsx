@@ -1,782 +1,336 @@
-import { createUUID } from '../../app/uuid';
-import { useEffect, useRef, useState } from 'react';
-import { api } from '../../app/api';
-import { useApp, useAction, useDirty } from '../../app/state';
-import type { Field, FieldType, Scalar } from '../../app/types';
-import { FieldInput } from '../../components/FieldInput';
-import {
-  Button,
-  IconButton,
-  Dialog,
-  ErrorMessage,
-  Confirm,
-  HelpPopover,
-  Icon,
-} from '../../components/ui';
-import { useToast } from '../../components/toast';
+import { useEffect, useState, type DragEvent } from 'react';
+import { api, download } from '../../app/api';
+import { useApp, useAction } from '../../app/state';
+import type { Field } from '../../app/types';
+import { ErrorMessage } from '../../components/ui';
+import { Button } from '../../ui/controls';
+import { Badge } from '../../ui/display';
+import { focusLater, neighbour } from '../../ui/focus';
+import { Icon } from '../../ui/icons';
+import { Confirm, Menu, useToast } from '../../ui/overlays';
 import { CardPreview } from './CardPreview';
-import { canonicalNumber, saveBlob } from './values';
-import { download } from '../../app/api';
-export const fieldTypes: Record<FieldType, string> = {
-  text: 'Text',
-  longtext: 'Langer Text',
-  rating: 'Sternebewertung',
-  image: 'Bild',
-  tags: 'Tags',
-  color: 'Farbe',
-  date: 'Datum',
-  number: 'Zahl',
-  select: 'Auswahl',
-  boolean: 'Ja/Nein',
-};
-const blank = (): Field => ({
-  id: '',
-  label: '',
-  type: 'text',
-  position: 0,
-  version: 0,
-  required: false,
-  archived: false,
-  visibility: { form: true, detail: true, list: true, grid: true },
-  config: { scale: 0, stars: 5, filterable: true, searchable: true },
-});
-function FieldDialog({
-  field,
-  onClose,
-  onSaved,
-  onDelete,
-}: {
-  field?: Field;
-  onClose: () => void;
-  onSaved: () => void;
-  onDelete: (field: Field, values: number) => void;
-}) {
-  const [draft, setDraft] = useState<Field>(() => structuredClone(field || blank()));
-  const [policy, setPolicy] = useState('new');
-  const [backfill, setBackfill] = useState<Scalar>(null);
-  const [defaultEnabled, setDefaultEnabled] = useState(
-    field?.config.defaultValue !== undefined && field.config.defaultValue !== null,
-  );
-  const [confirm, setConfirm] = useState(false);
-  const a = useAction();
-  const dirty =
-    JSON.stringify(draft) !== JSON.stringify(field || blank()) ||
-    defaultEnabled !==
-      (field?.config.defaultValue !== undefined && field.config.defaultValue !== null) ||
-    policy !== 'new' ||
-    backfill !== null;
-  useDirty(dirty);
-  const close = () => (dirty ? setConfirm(true) : onClose());
-  const config = (patch: Partial<Field['config']>) =>
-    setDraft({ ...draft, config: { ...draft.config, ...patch } });
-  const scalar = !['image', 'tags'].includes(draft.type);
-  const convert = (v: Scalar) =>
-    draft.type === 'number' && typeof v === 'string'
-      ? canonicalNumber(v, draft.config.scale || 0)
-      : v;
-  return (
-    <>
-      <Dialog
-        title={field ? 'Feld bearbeiten' : 'Feld hinzufügen'}
-        onClose={close}
-        footer={
-          <>
-            {field && (
-              <div className="push-left modal-footer-side">
-                <Button
-                  disabled={a.busy || dirty}
-                  onClick={() =>
-                    void a.run(async () => {
-                      await api('/fields/' + field.id + '/archive', 'POST', {
-                        version: field.version,
-                        archived: !field.archived,
-                      });
-                      onSaved();
-                    })
-                  }
-                >
-                  {field.archived ? 'Aktivieren' : 'Archivieren'}
-                </Button>
-                <Button
-                  variant="danger"
-                  disabled={a.busy || dirty}
-                  onClick={() =>
-                    void a.run(async () => {
-                      const usage = await api<{ values: number }>(
-                        '/fields/' + field.id + '/usage',
-                      );
-                      onDelete(field, usage.values);
-                    })
-                  }
-                >
-                  Löschen
-                </Button>
-              </div>
-            )}
-            <Button onClick={close}>Abbrechen</Button>
-            <Button
-              variant="primary"
-              disabled={a.busy || !draft.label.trim()}
-              onClick={() =>
-                void a.run(async () => {
-                  const d = structuredClone(draft);
-                  if (!defaultEnabled) delete d.config.defaultValue;
-                  else d.config.defaultValue = convert(d.config.defaultValue ?? null);
-                  if (d.type === 'number') {
-                    if (d.config.min)
-                      d.config.min = canonicalNumber(d.config.min, d.config.scale || 0);
-                    if (d.config.max)
-                      d.config.max = canonicalNumber(d.config.max, d.config.scale || 0);
-                  }
-                  await api(field ? '/fields/' + field.id : '/fields', field ? 'PATCH' : 'POST', {
-                    ...d,
-                    ...(!field && d.required && policy === 'backfill'
-                      ? { backfillValue: convert(backfill) }
-                      : {}),
-                  });
-                  onSaved();
-                })
-              }
-            >
-              Speichern
-            </Button>
-          </>
-        }
-      >
-        <div className="form-grid">
-          <label className="form-field full">
-            Feldname
-            <input
-              autoFocus
-              aria-label="Feldname"
-              value={draft.label}
-              maxLength={100}
-              onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-            />
-          </label>
-          <label className="form-field">
-            Typ
-            <select
-              aria-label="Feldtyp"
-              value={draft.type}
-              disabled={!!field}
-              onChange={(e) => {
-                const type = e.target.value as FieldType;
-                setDraft({
-                  ...draft,
-                  type,
-                  config: {
-                    scale: 0,
-                    stars: 5,
-                    filterable: true,
-                    searchable: ['text', 'longtext', 'tags'].includes(type),
-                  },
-                });
-                setDefaultEnabled(false);
-                setBackfill(null);
-                setPolicy('new');
-              }}
-            >
-              {Object.entries(fieldTypes).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={draft.required}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  required: e.target.checked,
-                  visibility: {
-                    ...draft.visibility,
-                    form: e.target.checked || draft.visibility.form,
-                  },
-                })
-              }
-            />
-            Pflichtfeld
-          </label>
-          <HelpPopover label="Pflichtfelder">
-            <p>
-              Neue Pflichtfelder gelten für neue Liquids. Vorhandene Einträge bleiben mit „Nur neue
-              Liquids“ bearbeitbar. „Vorhandene auffüllen“ schreibt den ausdrücklich gewählten Wert
-              in alle bisherigen Einträge.
-            </p>
-          </HelpPopover>
-          {draft.required && !field && (
-            <>
-              <label className="form-field full">
-                Vorhandene Liquids
-                <select
-                  aria-label="Pflichtfeld für vorhandene Liquids"
-                  value={policy}
-                  onChange={(e) => setPolicy(e.target.value)}
-                >
-                  <option value="new">Nur neue Liquids</option>
-                  {scalar && <option value="backfill">Vorhandene auffüllen</option>}
-                </select>
-              </label>
-              {policy === 'backfill' && scalar && (
-                <FieldInput
-                  field={{ ...draft, label: 'Auffüllwert', required: true }}
-                  value={backfill}
-                  onChange={setBackfill}
-                />
-              )}
-            </>
-          )}
-          <fieldset className="full">
-            <legend>Sichtbarkeit</legend>
-            <div className="visibility-grid">
-              {(['form', 'detail', 'list', 'grid'] as const).map((key, i) => (
-                <label className="check-row" key={key}>
-                  <input
-                    type="checkbox"
-                    checked={draft.visibility[key]}
-                    disabled={key === 'form' && draft.required}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        visibility: {
-                          ...draft.visibility,
-                          [key]: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                  {['Formular', 'Detail', 'Liste', 'Kachel'][i]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          {['text', 'longtext', 'tags'].includes(draft.type) && (
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={!!draft.config.searchable}
-                onChange={(e) => config({ searchable: e.target.checked })}
-              />
-              Durchsuchbar
-            </label>
-          )}
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={!!draft.config.filterable}
-              onChange={(e) => config({ filterable: e.target.checked })}
-            />
-            Filterbar
-          </label>
-          {draft.type === 'number' && (
-            <>
-              <label className="form-field">
-                Nachkommastellen
-                <select
-                  aria-label="Nachkommastellen"
-                  value={draft.config.scale || 0}
-                  onChange={(e) => config({ scale: Number(e.target.value) })}
-                >
-                  {[0, 1, 2, 3].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="form-field">
-                Einheit
-                <input
-                  aria-label="Einheit"
-                  value={draft.config.unit || ''}
-                  onChange={(e) => config({ unit: e.target.value })}
-                  maxLength={30}
-                />
-              </label>
-            </>
-          )}
-          {['number', 'date'].includes(draft.type) && (
-            <>
-              {(['min', 'max'] as const).map((key, i) => (
-                <label className="form-field" key={key}>
-                  {i ? 'Maximum' : 'Minimum'}
-                  <input
-                    aria-label={i ? 'Maximum' : 'Minimum'}
-                    type={draft.type === 'date' ? 'date' : 'text'}
-                    inputMode={draft.type === 'number' ? 'decimal' : undefined}
-                    value={draft.config[key] || ''}
-                    onChange={(e) => config({ [key]: e.target.value })}
-                  />
-                </label>
-              ))}
-            </>
-          )}
-          {draft.type === 'rating' && (
-            <label className="form-field">
-              Sterne
-              <select
-                aria-label="Sterneskala"
-                value={draft.config.stars || 5}
-                onChange={(e) => config({ stars: Number(e.target.value) })}
-              >
-                {[3, 5, 10].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          {draft.type === 'select' && (
-            <fieldset className="full">
-              <legend>Optionen</legend>
-              {draft.config.options?.map((o, i) => (
-                <div className="option-row" key={o.id}>
-                  <input
-                    aria-label={`Option ${i + 1}`}
-                    value={o.label}
-                    onChange={(e) =>
-                      config({
-                        options: draft.config.options?.map((x) =>
-                          x.id === o.id ? { ...x, label: e.target.value } : x,
-                        ),
-                      })
-                    }
-                  />
-                  <label className="check-row">
-                    <input
-                      type="checkbox"
-                      checked={!!o.archived}
-                      onChange={(e) =>
-                        config({
-                          options: draft.config.options?.map((x) =>
-                            x.id === o.id ? { ...x, archived: e.target.checked } : x,
-                          ),
-                        })
-                      }
-                    />
-                    Archiviert
-                  </label>
-                  <IconButton
-                    label={`Option ${i + 1} entfernen`}
-                    icon="close"
-                    onClick={() =>
-                      config({
-                        options: draft.config.options?.filter((x) => x.id !== o.id),
-                      })
-                    }
-                  />
-                </div>
-              ))}
-              <Button
-                onClick={() =>
-                  config({
-                    options: [...(draft.config.options || []), { id: createUUID(), label: '' }],
-                  })
-                }
-              >
-                Option hinzufügen
-              </Button>
-            </fieldset>
-          )}
-          {draft.type === 'date' && (
-            <label className="check-row full">
-              <input
-                type="checkbox"
-                checked={!!draft.config.defaultToday}
-                onChange={(e) => {
-                  config({
-                    defaultToday: e.target.checked,
-                    defaultValue: null,
-                  });
-                  setDefaultEnabled(false);
-                }}
-              />
-              Heute beim Anlegen
-            </label>
-          )}
-          {(scalar || !!field) && !draft.config.defaultToday && (
-            <>
-              <label className="check-row full">
-                <input
-                  type="checkbox"
-                  checked={defaultEnabled}
-                  onChange={(e) => setDefaultEnabled(e.target.checked)}
-                />
-                Standardwert für neue Liquids
-              </label>
-              {defaultEnabled && (
-                <FieldInput
-                  field={{ ...draft, label: 'Standardwert', required: false }}
-                  value={draft.config.defaultValue ?? null}
-                  onChange={(v) => config({ defaultValue: v })}
-                />
-              )}
-            </>
-          )}
-        </div>
-        {field && dirty && (
-          <p className="muted">Erst speichern oder verwerfen, dann archivieren oder löschen.</p>
-        )}
-        <ErrorMessage error={a.error} />
-      </Dialog>
-      {confirm && (
-        <Confirm
-          title="Änderungen verwerfen?"
-          onCancel={() => setConfirm(false)}
-          onConfirm={onClose}
-        >
-          <p>Ungespeicherte Änderungen gehen verloren.</p>
-        </Confirm>
-      )}
-    </>
-  );
+import { FieldDialog, fieldIcons, fieldTypes, places } from './FieldDialog';
+import { saveBlob } from './values';
+
+export { fieldTypes } from './FieldDialog';
+
+const rowSel = (id: string) => `[data-field="${CSS.escape(id)}"] .field-cell__name`;
+
+/** The ids in their new order after `moved` is dropped before or after `target`. */
+export function reorder(ids: string[], moved: string, target: string, after: boolean): string[] {
+  if (moved === target) return ids;
+  const rest = ids.filter((id) => id !== moved);
+  const at = rest.indexOf(target) + (after ? 1 : 0);
+  return [...rest.slice(0, at), moved, ...rest.slice(at)];
 }
-const typeIcons: Record<FieldType, string> = {
-  text: 'list',
-  longtext: 'list',
-  rating: 'star',
-  image: 'image',
-  tags: 'tag',
-  color: 'liquids',
-  date: 'calendar',
-  number: 'box',
-  select: 'filter',
-  boolean: 'check',
-};
-const contexts = [
-  ['form', 'Formular'],
-  ['detail', 'Detail'],
-  ['list', 'Liste'],
-  ['grid', 'Kachel'],
-] as const;
-function ShelfLifeSetting() {
-  const { fields, preferences, savePreferences } = useApp();
-  const toast = useToast();
-  const stored = preferences.shelfLifeMonths || 0;
-  const yearly = stored % 12 === 0;
-  const [amount, setAmount] = useState(stored ? String(yearly ? stored / 12 : stored) : '');
-  const [unit, setUnit] = useState(yearly ? 'years' : 'months');
-  const a = useAction();
-  const months = Number(amount || 0) * (unit === 'years' ? 12 : 1);
-  const valid = Number.isInteger(months) && months >= 0 && months <= 1200;
-  const role = (key: 'purchase' | 'shelfOverride', id: string) =>
-    void a.run(() => savePreferences({ roles: { ...preferences.roles, [key]: id } }));
-  const statusOptions = fields
-    .filter((f) => !f.archived && f.type === 'select')
-    .flatMap((f) =>
-      (f.config.options || []).map((o) => ({
-        value: f.id + '|' + o.id,
-        label: `${f.label}: ${o.label}`,
-      })),
-    );
-  const consumed = preferences.consumedOption
-    ? preferences.roles.status + '|' + preferences.consumedOption
-    : '';
-  return (
-    <section className="section-card">
-      <h2>Haltbarkeit</h2>
-      <form
-        className="shelf-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void a.run(async () => {
-            await savePreferences({ shelfLifeMonths: months });
-            toast('Gespeichert');
-          });
-        }}
-      >
-        <label className="form-field">
-          Standardhaltedauer
-          <input
-            aria-label="Standardhaltedauer"
-            inputMode="numeric"
-            value={amount}
-            aria-invalid={!valid}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </label>
-        <label className="form-field">
-          Einheit
-          <select
-            aria-label="Einheit der Haltedauer"
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-          >
-            <option value="years">Jahre</option>
-            <option value="months">Monate</option>
-          </select>
-        </label>
-        <Button type="submit" variant="primary" disabled={a.busy || !valid || months === stored}>
-          Haltedauer speichern
-        </Button>
-      </form>
-      <div className="form-grid shelf-roles">
-        <label className="form-field">
-          Läuft ab
-          <select
-            aria-label="Datumsfeld der Haltedauer"
-            value={preferences.roles.purchase || ''}
-            onChange={(e) => role('purchase', e.target.value)}
-          >
-            <option value="">Nicht zugeordnet</option>
-            {fields
-              .filter((f) => !f.archived && f.type === 'date')
-              .map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="form-field">
-          Eigene Haltedauer je Liquid
-          <select
-            aria-label="Zahlenfeld für eigene Haltedauer"
-            value={preferences.roles.shelfOverride || ''}
-            onChange={(e) => role('shelfOverride', e.target.value)}
-          >
-            <option value="">Nicht zugeordnet</option>
-            {fields
-              .filter((f) => !f.archived && f.type === 'number')
-              .map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                  {f.config.unit ? ` (${f.config.unit})` : ''}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="form-field">
-          Gilt als aufgebraucht
-          <select
-            aria-label="Status für aufgebraucht"
-            value={consumed}
-            onChange={(e) => {
-              const [status, option] = e.target.value.split('|');
-              void a.run(() =>
-                savePreferences({
-                  roles: { ...preferences.roles, status: status || '' },
-                  consumedOption: option || '',
-                }),
-              );
-            }}
-          >
-            <option value="">Nicht zugeordnet</option>
-            {statusOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <ErrorMessage error={a.error} />
-    </section>
-  );
-}
+
+/**
+ * The field matrix: where each field is available, its order, and the dialog with all its
+ * options. The card preview beside it follows every tick, because each one saves at once.
+ */
 export function FieldsSettings() {
-  const { fields, schemaVersion, preferences, savePreferences, refresh } = useApp();
+  const { fields, schemaVersion, refresh } = useApp();
+  const toast = useToast();
   const [edit, setEdit] = useState<{ field?: Field }>();
   const [deletion, setDeletion] = useState<{ field: Field; values: number }>();
+  const [saved, setSaved] = useState(0);
+  const [drag, setDrag] = useState<{ id: string; over?: string; after?: boolean }>();
   const a = useAction();
-  const addButton = useRef<HTMLButtonElement>(null);
-  const focusAdd = useRef(false);
-  // After the warning has closed: the row that held the opener is gone, and the page behind an
-  // open dialog cannot take focus.
+  const removal = useAction();
   useEffect(() => {
-    if (!deletion && focusAdd.current) {
-      focusAdd.current = false;
-      addButton.current?.focus();
-    }
-  }, [deletion]);
-  const done = () =>
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(0), 1800);
+    return () => clearTimeout(t);
+  }, [saved]);
+  const flash = () => setSaved((n) => n + 1);
+  const order = (ids: string[]) =>
     void a.run(async () => {
-      await refresh();
-      setEdit(undefined);
-    });
-  const move = (i: number, dir: number) =>
-    void a.run(async () => {
-      const ids = fields.map((f) => f.id);
-      [ids[i], ids[i + dir]] = [ids[i + dir], ids[i]];
       await api('/fields/order', 'PUT', { ids, version: schemaVersion });
       await refresh();
+      flash();
     });
+  const move = (i: number, dir: number) => {
+    const ids = fields.map((f) => f.id);
+    [ids[i], ids[i + dir]] = [ids[i + dir], ids[i]];
+    order(ids);
+  };
+  const archive = (f: Field) =>
+    void a.run(async () => {
+      await api('/fields/' + f.id + '/archive', 'POST', {
+        version: f.version,
+        archived: !f.archived,
+      });
+      await refresh();
+      toast(f.archived ? `„${f.label}“ ist wieder aktiv` : `„${f.label}“ archiviert, Werte bleiben erhalten`);
+    });
+  // The tick shows at once; it goes back if saving fails.
+  const [ticking, setTicking] = useState<{ id: string; key: string; on: boolean }>();
+  const toggle = (f: Field, key: (typeof places)[number][0], on: boolean) => {
+    // Not disabled while saving: a disabled checkbox would drop the keyboard focus.
+    if (a.busy) return;
+    setTicking({ id: f.id, key, on });
+    void a
+      .run(async () => {
+        await api('/fields/' + f.id, 'PATCH', {
+          version: f.version,
+          visibility: { ...f.visibility, [key]: on },
+        });
+        await refresh();
+        flash();
+      })
+      .finally(() => setTicking(undefined));
+  };
+  const checked = (f: Field, key: (typeof places)[number][0]) =>
+    ticking?.id === f.id && ticking.key === key ? ticking.on : f.visibility[key];
+  const dragOver = (e: DragEvent<HTMLTableRowElement>, id: string) => {
+    if (!drag) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const box = e.currentTarget.getBoundingClientRect();
+    const after = e.clientY > box.top + box.height / 2;
+    if (drag.over !== id || drag.after !== after) setDrag({ ...drag, over: id, after });
+  };
+  const drop = (e: DragEvent) => {
+    e.preventDefault();
+    if (!drag?.over) return setDrag(undefined);
+    const ids = fields.map((f) => f.id);
+    const next = reorder(ids, drag.id, drag.over, !!drag.after);
+    setDrag(undefined);
+    if (next.join() !== ids.join()) order(next);
+  };
   return (
-    <>
-      <div className="settings-section-heading">
-        <h2>Felder</h2>
-        <Button ref={addButton} variant="primary" onClick={() => setEdit({})}>
-          <Icon name="plus" />
-          Feld hinzufügen
-        </Button>
-      </div>
-      <ErrorMessage error={a.error} />
-      <div className="fields-workspace">
-        <div className="fields-workspace-grid">
-          <div className="table-scroll" tabIndex={0} aria-label="Felder">
-            <table className="field-table">
+    <div className="fields-page">
+      <div className="fields-layout">
+        <div className="stack-4 fields-layout__main">
+          <div className="section-bar">
+            <span className="section-bar__status" role="status">
+              {saved > 0 && (
+                <>
+                  <Icon name="check" size="sm" /> Gespeichert
+                </>
+              )}
+            </span>
+            <Button variant="primary" icon="plus" onClick={() => setEdit({})}>
+              Feld hinzufügen
+            </Button>
+          </div>
+          <ErrorMessage error={a.error} />
+          <div className="table-wrap fields-table-wrap" aria-label="Felder" role="region">
+            <table className="table fields-table">
+              <caption className="visually-hidden">Felder und wo sie erscheinen</caption>
               <thead>
                 <tr>
-                  <th>Feld</th>
-                  {contexts.map(([key, label]) => (
-                    <th className="check-col" key={key}>
+                  <th scope="col" className="fields-table__grip">
+                    <span className="visually-hidden">Reihenfolge</span>
+                  </th>
+                  <th scope="col">Feld</th>
+                  {places.map(([key, label]) => (
+                    <th key={key} scope="col" className="fields-table__place">
                       {label}
                     </th>
                   ))}
-                  <th className="actions-column">Aktionen</th>
+                  <th scope="col" className="table__actions">
+                    <span className="visually-hidden">Aktionen</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {fields.map((f, i) => (
-                  <tr key={f.id} className={f.archived ? 'archived' : ''}>
-                    <th scope="row">
-                      <div className="field-name">
-                        <span className="field-type-icon">
-                          <Icon name={typeIcons[f.type]} />
+                  <tr
+                    key={f.id}
+                    data-field={f.id}
+                    className={[
+                      f.archived && 'is-archived',
+                      drag?.id === f.id && 'is-dragging',
+                      drag?.over === f.id && drag.id !== f.id && (drag.after ? 'drop-after' : 'drop-before'),
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    draggable={drag?.id === f.id}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', f.label);
+                    }}
+                    onDragOver={(e) => dragOver(e, f.id)}
+                    onDrop={drop}
+                    onDragEnd={() => setDrag(undefined)}
+                  >
+                    <td className="fields-table__grip">
+                      <span
+                        className="drag-handle"
+                        aria-hidden="true"
+                        data-tip="Ziehen zum Ordnen"
+                        onPointerDown={(e) => {
+                          if (e.pointerType !== 'mouse') return;
+                          setDrag({ id: f.id });
+                          // A press without a drag leaves the row as it was.
+                          addEventListener('pointerup', () => setDrag((d) => (d && !d.over ? undefined : d)), {
+                            once: true,
+                          });
+                        }}
+                      >
+                        <Icon name="grip" size="sm" />
+                      </span>
+                    </td>
+                    <th scope="row" className="fields-table__name">
+                      <span className="field-cell">
+                        <span className="field-cell__icon" aria-hidden="true">
+                          <Icon name={fieldIcons[f.type]} size="sm" />
                         </span>
-                        <div>
-                          <strong>{f.label}</strong>
-                          <span className="muted">
+                        <span className="field-cell__text">
+                          <button
+                            type="button"
+                            className="field-cell__name"
+                            aria-label={`${f.label} bearbeiten`}
+                            onClick={() => setEdit({ field: f })}
+                          >
+                            {f.label}
+                          </button>
+                          <span className="field-cell__type">
                             {fieldTypes[f.type]}
-                            {f.archived ? ' · Archiviert' : ''}
-                            {f.required ? ' · Pflichtfeld' : ''}
+                            {f.type === 'number' && f.config.unit ? `, ${f.config.unit}` : ''}
                           </span>
-                        </div>
-                      </div>
+                        </span>
+                        {(f.required || f.archived) && (
+                          <span className="field-cell__badges">
+                            {f.required && <Badge>Pflicht</Badge>}
+                            {f.archived && <Badge tone="warning">Archiviert</Badge>}
+                          </span>
+                        )}
+                      </span>
                     </th>
-                    {contexts.map(([key, label]) => (
-                      <td className="check-col" key={key}>
-                        <label className="check-row">
+                    {places.map(([key, label]) => (
+                      <td key={key} className="fields-table__place" data-label={label}>
+                        <label className="check">
                           <input
                             type="checkbox"
                             aria-label={`${f.label}: ${label}`}
-                            checked={f.visibility[key]}
-                            disabled={a.busy || f.archived || (key === 'form' && f.required)}
-                            onChange={(e) =>
-                              void a.run(async () => {
-                                await api('/fields/' + f.id, 'PATCH', {
-                                  version: f.version,
-                                  visibility: { ...f.visibility, [key]: e.target.checked },
-                                });
-                                await refresh();
-                              })
-                            }
+                            checked={checked(f, key)}
+                            disabled={f.archived || (key === 'form' && f.required)}
+                            onChange={(e) => toggle(f, key, e.target.checked)}
                           />
                         </label>
                       </td>
                     ))}
-                    <td className="actions-column">
-                      <div className="actions table-actions">
-                        <IconButton
-                          icon="up"
-                          label={`${f.label} nach oben`}
-                          disabled={i === 0}
-                          onClick={() => move(i, -1)}
-                        />
-                        <IconButton
-                          icon="down"
-                          label={`${f.label} nach unten`}
-                          disabled={i === fields.length - 1}
-                          onClick={() => move(i, 1)}
-                        />
-                        <IconButton
-                          icon="edit"
-                          label={`${f.label} bearbeiten`}
-                          onClick={() => setEdit({ field: f })}
-                        />
-                      </div>
+                    <td className="table__actions">
+                      <Menu
+                        label={`Aktionen für ${f.label}`}
+                        items={[
+                          { label: 'Bearbeiten', icon: 'edit', onSelect: () => setEdit({ field: f }) },
+                          { label: 'Nach oben', icon: 'chevronUp', disabled: i === 0, onSelect: () => move(i, -1) },
+                          {
+                            label: 'Nach unten',
+                            icon: 'chevronDown',
+                            disabled: i === fields.length - 1,
+                            onSelect: () => move(i, 1),
+                          },
+                          { separator: true, label: '' },
+                          {
+                            label: f.archived ? 'Wieder aktivieren' : 'Archivieren',
+                            icon: 'archive',
+                            onSelect: () => archive(f),
+                          },
+                        ]}
+                        trigger={(p) => (
+                          <button
+                            {...p}
+                            type="button"
+                            className="btn btn--ghost btn--icon btn--sm"
+                            aria-label={`Aktionen für ${f.label}`}
+                            data-tip="Aktionen"
+                          >
+                            <Icon name="more" size="sm" />
+                          </button>
+                        )}
+                      />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <CardPreview />
+          {!fields.length && (
+            <p className="muted">Noch keine Felder. Mit „Feld hinzufügen“ das erste anlegen.</p>
+          )}
+          <p className="field__hint">
+            Häkchen legen fest, wo ein Feld <em>verfügbar</em> ist. Welche verfügbaren Felder
+            Kacheln und Liste gerade zeigen, steht in der Sammlung unter „Anzeige“. Archivierte
+            Felder behalten ihre Werte und lassen sich wieder aktivieren.
+          </p>
         </div>
+        <CardPreview />
       </div>
-      <ShelfLifeSetting key={preferences.shelfLifeMonths} />
-      <section className="section-card">
-        <h2>Feldzuordnungen</h2>
-        <div className="form-grid">
-          {(
-            [
-              ['image', 'Vorschaubild', 'image'],
-              ['rating', 'Hauptbewertung', 'rating'],
-              ['color', 'Kachelfarbe', 'color'],
-            ] as const
-          ).map(([role, label, type]) => (
-            <label className="form-field" key={role}>
-              {label}
-              <select
-                aria-label={label}
-                value={preferences.roles[role] || ''}
-                onChange={(e) =>
-                  void a.run(() =>
-                    savePreferences({
-                      roles: { ...preferences.roles, [role]: e.target.value },
-                    }),
-                  )
-                }
-              >
-                <option value="">Nicht zugeordnet</option>
-                {fields
-                  .filter((f) => !f.archived && f.type === type)
-                  .map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.label}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          ))}
-        </div>
-      </section>
       {edit && (
         <FieldDialog
           field={edit.field}
           onClose={() => setEdit(undefined)}
-          onSaved={done}
+          onSaved={(label) =>
+            void a.run(async () => {
+              await refresh();
+              setEdit(undefined);
+              toast(edit.field ? 'Feld gespeichert' : `Feld „${label}“ angelegt`);
+            })
+          }
+          onArchived={(f) =>
+            void a.run(async () => {
+              await refresh();
+              setEdit(undefined);
+              toast(f.archived ? `„${f.label}“ ist wieder aktiv` : `„${f.label}“ archiviert, Werte bleiben erhalten`);
+            })
+          }
           onDelete={(field, values) => {
             setEdit(undefined);
+            removal.setError(undefined);
             setDeletion({ field, values });
           }}
         />
       )}
       {deletion && (
         <Confirm
-          title="Feld endgültig löschen?"
+          title={`Feld „${deletion.field.label}“ endgültig löschen?`}
+          action="Endgültig löschen"
           danger
+          busy={removal.busy}
           onCancel={() => setDeletion(undefined)}
           onConfirm={() => {
-            if (a.busy) return;
-            void a.run(async () => {
-              await api('/fields/' + deletion.field.id, 'DELETE', {
-                version: deletion.field.version,
-                confirm: true,
-              });
+            if (removal.busy) return;
+            const { field } = deletion;
+            const next = neighbour(fields, [field.id]);
+            void removal.run(async () => {
+              await api('/fields/' + field.id, 'DELETE', { version: field.version, confirm: true });
               await refresh();
-              focusAdd.current = true;
               setDeletion(undefined);
+              toast(`Feld „${field.label}“ gelöscht`);
+              focusLater([next && rowSel(next), '.fields-page .section-bar .btn--primary']);
             });
           }}
         >
-          <p>
-            {deletion.field.label}: {deletion.values} Liquids mit Werten. Diese Werte werden
-            endgültig gelöscht.
-          </p>
-          <Button
-            onClick={() =>
-              void a.run(async () =>
-                saveBlob(await download('/exports', {}), 'puffolio-sammlung.zip'),
-              )
-            }
-          >
-            Vorher Sammlung exportieren
-          </Button>
-          <ErrorMessage error={a.error} />
+          <div className="stack-3">
+            <p>
+              {deletion.values
+                ? deletion.values === 1
+                  ? '1 Liquid verliert seinen Wert in diesem Feld. '
+                  : `${deletion.values} Liquids verlieren ihren Wert in diesem Feld. `
+                : 'Kein Liquid hat einen Wert in diesem Feld. '}
+              Das lässt sich nicht rückgängig machen. Wer die Werte behalten will, archiviert das
+              Feld stattdessen.
+            </p>
+            <div>
+              <Button
+                icon="download"
+                onClick={() =>
+                  void removal.run(async () =>
+                    saveBlob(await download('/exports', {}), 'puffolio-sammlung.zip'),
+                  )
+                }
+              >
+                Vorher Sammlung exportieren
+              </Button>
+            </div>
+            <ErrorMessage error={removal.error} />
+          </div>
         </Confirm>
       )}
-    </>
+    </div>
   );
 }
