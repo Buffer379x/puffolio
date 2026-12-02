@@ -251,7 +251,7 @@ Regeln:
 - Sichtbarer Fokus: 2-px-Ring mit Flächenabstand. Er ist ein Schatten plus eine transparente Kontur; im Modus „Erzwungene Farben“ wird die Kontur sichtbar (`Highlight`), Auswahl, aktive Navigation und Meter bekommen dort eigene Konturen.
 - Skip-Link, auf Touch 44 px hoch.
 - Beim Seitenwechsel springt der Fokus auf `main` (nicht bei Änderungen nur der Filter oder Sortierung).
-- **Fokusführung** (`lib/focus.ts`):
+- **Fokusführung** (`web/src/ui/focus.ts`):
   - Entfernt eine Aktion das fokussierte Element, geht der Fokus auf den Nachbarn in der Liste, sonst auf `main`. Nie auf `body`.
   - Nach „Rückgängig“ geht der Fokus auf das wiederhergestellte Element.
   - Elemente, die ein Liquid öffnen, tragen `data-open="<id>"`.
@@ -267,7 +267,7 @@ Regeln:
 - Touch-Ziele mindestens 40 bzw. 44 px.
 - `prefers-reduced-motion` wird respektiert.
 - Navigation in der Icon-Leiste: Der Text bleibt im zugänglichen Namen.
-- axe läuft auf allen Routen und Hauptdialogen. Ein manueller Test mit Screenreader steht aus.
+- axe lief in der Designphase auf allen Routen und Hauptdialogen der Preview und bei der Abnahme des Produkts auf den Hauptseiten. Die CI-Tests enthalten kein axe, weil das eine zusätzliche Abhängigkeit wäre. Ein manueller Test mit Screenreader steht aus.
 
 ## 8. Zulässig und unzulässig
 
@@ -287,8 +287,9 @@ Regeln:
 | `python3 docs/scripts/lint-design.py` | Farbliterale, Schriftgrößen, z-index, `!important`, Seitenstile, die Bausteine umgestalten, Inline-Farben |
 | `python3 docs/scripts/contrast.py` | WCAG-Kontrast aller Tokenpaare, beide Modi |
 | `pnpm --dir web test` | Bausteine, Fokusführung, Formulare und Regressionen (Vitest) |
-| `pnpm --dir web test:e2e` | Abläufe in Chromium, Firefox, WebKit und auf 360 px, mit axe auf den Hauptseiten |
+| `pnpm --dir web test:e2e` | Abläufe in Chromium, Firefox, WebKit und auf 360 px |
 | `pnpm --dir web screenshots` | Screenshots für die Dokumentation aus der echten App |
+| `/dev/galerie` im Entwicklungsserver | Jeder Baustein mit seinen Zuständen, in beiden Modi |
 
 Neue Oberflächen werden auf dem Telefon und am Desktop, mit Tastatur, in beiden Modi und mit
 200 % Zoom angesehen.
