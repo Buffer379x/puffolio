@@ -150,7 +150,11 @@ it('orders with the menu, changes the width in the dialog and saves the whole la
   expect(queries.length).toBe(asked);
   menu('A', 'Bearbeiten');
   const dialog = screen.getByRole('dialog', { name: 'Widget bearbeiten' });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Breit' }));
+  // One group named by the visible label "Breite", not a group inside a group of that name.
+  const width = within(dialog).getByRole('group', { name: 'Breite' });
+  expect(within(dialog).getAllByRole('group', { name: 'Breite' })).toHaveLength(1);
+  expect(width).toHaveAttribute('aria-labelledby');
+  fireEvent.click(within(width).getByRole('button', { name: 'Breit' }));
   fireEvent.change(within(dialog).getByLabelText(/^Titel/), { target: { value: 'Alle Liquids' } });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Übernehmen' }));
   fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));

@@ -1,5 +1,5 @@
 /* The widget dialog of the customise mode: content, field, title, width, entries, filter. */
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useApp } from '../../app/state';
 import type { Field as FieldDef, Filter, Widget, WidgetType } from '../../app/types';
 import { createUUID } from '../../app/uuid';
@@ -54,6 +54,7 @@ export function WidgetEditor({
       ? structuredClone(widget)
       : { id: createUUID(), type: 'count', title: '', size: 'small', limit: 5 },
   );
+  const widthLabel = useId();
   const [initial] = useState(() => JSON.stringify(draft));
   const [initialLimit] = useState(() => String(draft.limit || 5));
   const [limitText, setLimitText] = useState(initialLimit);
@@ -197,11 +198,19 @@ export function WidgetEditor({
             />
           )}
         </Field>
-        <Field label="Breite" group>
-          {() => (
-            <Segmented label="Breite" value={draft.size} onChange={(size) => patch({ size })} options={SIZE_OPTIONS} />
-          )}
-        </Field>
+        {/* One group named by the visible label, not a fieldset around a second group. */}
+        <div className="field">
+          <span className="field__label" id={widthLabel}>
+            Breite
+          </span>
+          <Segmented
+            label="Breite"
+            labelledBy={widthLabel}
+            value={draft.size}
+            onChange={(size) => patch({ size })}
+            options={SIZE_OPTIONS}
+          />
+        </div>
         {limited && (
           <Field label="Einträge" hint="1 bis 10" error={shown('limit')}>
             {(b) => (

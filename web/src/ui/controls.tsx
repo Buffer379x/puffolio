@@ -232,17 +232,20 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
+  labelledBy,
   size,
 }: {
   value: T;
   options: { value: T; label: string; icon?: string }[];
   onChange: (v: T) => void;
   label: string;
+  /** Id of a visible label; then the group is named by it, not by `label`. */
+  labelledBy?: string;
   size?: 'sm';
 }) {
   const iconsOnly = options.every((o) => o.icon);
   return (
-    <div className={`segmented ${iconsOnly ? 'segmented--icons' : ''} ${size === 'sm' ? 'segmented--sm' : ''}`} role="group" aria-label={label}>
+    <div className={`segmented ${iconsOnly ? 'segmented--icons' : ''} ${size === 'sm' ? 'segmented--sm' : ''}`} role="group" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
       {options.map((o) => (
         <button
           key={o.value}
