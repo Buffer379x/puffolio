@@ -76,6 +76,15 @@
 .editor__wide {
   grid-column: 1 / -1;
 }
+/* Five 44 px touch stars do not fit half a row. */
+@media (pointer: coarse) {
+  .editor__fields > .field--rating {
+    grid-column: 1 / -1;
+  }
+}
+.editor__fields .rating-input {
+  flex-wrap: wrap;
+}
 .editor__name {
   height: 44px;
   font-size: var(--text-lg);
@@ -210,7 +219,8 @@
 }
 
 /* ---------------- Neuer Tag ---------------- */
-/* PaletteGrid moves four swatches per arrow row on a phone, so it shows four columns there. */
+/* PaletteGrid moves four swatches per arrow row on a phone, so it shows four columns there;
+ * on other touch screens the eight columns get 40 px swatches. */
 @media (max-width: 599px) {
   .tag-dialog .palette {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -219,9 +229,21 @@
     width: 100%;
     height: 44px;
   }
+}
+@media (min-width: 600px) and (pointer: coarse) {
+  .tag-dialog .palette {
+    grid-template-columns: repeat(8, 40px);
+    gap: 6px;
+  }
+  .tag-dialog .palette__swatch {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-width: 599px), (pointer: coarse) {
   .tag-dialog .palette__swatch[aria-checked='true']::after {
     left: calc(50% - 5px);
-    top: calc(50% - 5px);
+    top: calc(50% - 4px);
   }
 }
 
