@@ -262,7 +262,7 @@ export function DashboardPage() {
                 {[0, 1, 2, 3].map((k) => (
                   <div className="stat" key={k}>
                     <Skeleton h={12} w="50%" />
-                    <Skeleton h={30} w={56} className="stat__skeleton" />
+                    <Skeleton h={30} w={56} className="overview__value-skeleton" />
                   </div>
                 ))}
               </div>

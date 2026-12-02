@@ -192,7 +192,7 @@ export interface Part {
 export const tagTone = (paletteId: string) =>
   `color-mix(in oklab, ${paletteColor(paletteId)} var(--tag-bar), var(--text))`;
 export const REST_COLOR = 'var(--text-muted)';
-export const NONE_COLOR = 'var(--chart-axis)';
+export const NONE_COLOR = 'var(--text-disabled)';
 const SERIES = 6;
 
 /**

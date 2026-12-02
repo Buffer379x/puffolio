@@ -337,7 +337,7 @@
 .widget--loading {
   min-height: 220px;
 }
-.stat__skeleton {
+.overview__value-skeleton {
   margin: var(--space-1) 0;
 }
 .widget--dragging {

@@ -105,7 +105,7 @@ export function StatWidget({
         {loading ? (
           late && (
             <>
-              <Skeleton h={30} w={56} className="stat__skeleton" />
+              <Skeleton h={30} w={56} className="overview__value-skeleton" />
               <Skeleton h={12} w="60%" />
             </>
           )
