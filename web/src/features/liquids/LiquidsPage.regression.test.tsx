@@ -82,6 +82,8 @@ it('renders additional selected card image fields using their saved crop URL', a
     'src',
     '/api/v1/media/second-media?variant=thumbnail',
   );
+  // The rating role shows as stars; the next test checks that it goes when deselected.
+  expect(screen.getByRole('img', { name: '4 von 5 Sternen' })).toBeInTheDocument();
 });
 it.each(['deselected', 'field-hidden', 'archived'])(
   'hides primary role values and images when %s for the grid',
@@ -95,7 +97,7 @@ it.each(['deselected', 'field-hidden', 'archived'])(
     );
     mount({ ...prefs, gridFields: mode === 'deselected' ? [] : prefs.gridFields }, definitions);
     await screen.findByRole('button', { name: 'Testliquid' });
-    expect(screen.queryByLabelText('4 von 5')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('4 von 5 Sternen')).not.toBeInTheDocument();
     expect(document.querySelector('img[src^="/api/v1/media/primary-media"]')).toBeNull();
     expect(document.querySelector('img[src^="/api/v1/media/second-media"]')).toBeNull();
     expect(document.querySelector('[style*="rgb(18, 52, 86)"]')).toBeNull();

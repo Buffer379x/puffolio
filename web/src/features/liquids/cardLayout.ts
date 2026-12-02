@@ -1,12 +1,15 @@
 import type { Field, Preferences } from '../../app/types';
-/** One line of a card below its name. The rows are the same for every card in a view. */
+/**
+ * One line of a card below its name. The rows are the same for every card in a view.
+ * `rating` and `number` share the meta line: the stars left, the number right.
+ */
 export type CardRow =
-  | { kind: 'subtitle' | 'rating' | 'tags'; field: Field }
+  | { kind: 'subtitle' | 'rating' | 'number' | 'tags'; field: Field }
   | { kind: 'data'; fields: Field[] }
   | { kind: 'shelf' };
 export interface CardLayout {
   rows: CardRow[];
-  /** Images are off or the image field is not chosen: a colour band replaces the image. */
+  /** Images are off or the image field is not chosen: the card has no photo. */
   stripped: boolean;
 }
 export function shownFields(fields: Field[], preferences: Preferences, view: 'grid' | 'list') {
@@ -25,27 +28,36 @@ export function shelfEnabled(preferences: Preferences) {
     (preferences.shelfLifeMonths > 0 || !!preferences.roles.shelfOverride)
   );
 }
-/** What a card shows and in which order: the field order, whatever a view shows of it. */
+/** The main rating of a view: the rating role if shown, else the first rating shown. */
+export function mainRating(shown: Field[], preferences: Preferences) {
+  return (
+    shown.find((f) => f.id === preferences.roles.rating && f.type === 'rating') ??
+    shown.find((f) => f.type === 'rating')
+  );
+}
+/**
+ * The card rule, the same for every collection whatever its fields are:
+ * name, the first text field as the subtitle, one meta line (main rating left, first number
+ * right), the shelf meter, the first tag field, then every further field as label and value
+ * in the field order. The image and colour roles have no line of their own.
+ */
 export function cardLayout(fields: Field[], preferences: Preferences): CardLayout {
-  const { image, rating, color } = preferences.roles;
+  const { image, color } = preferences.roles;
   const shown = shownFields(fields, preferences, 'grid');
   const imageRole = fields.find((f) => f.id === image && !f.archived);
-  const subtitle = shown.find((f) => f.type === 'text');
+  const lines = shown.filter((f) => f.id !== image && f.id !== color);
+  const subtitle = lines.find((f) => f.type === 'text');
+  const rating = mainRating(lines, preferences);
+  const number = lines.find((f) => f.type === 'number');
+  const tags = lines.find((f) => f.type === 'tags');
+  const rest = lines.filter((f) => ![subtitle, rating, number, tags].includes(f));
   const rows: CardRow[] = [];
-  for (const field of shown) {
-    if (field.id === image || field.id === color) continue;
-    const last = rows[rows.length - 1];
-    if (field === subtitle) rows.push({ kind: 'subtitle', field });
-    else if (field.id === rating) rows.push({ kind: 'rating', field });
-    else if (field.type === 'tags') rows.push({ kind: 'tags', field });
-    else if (last?.kind === 'data') last.fields.push(field);
-    else rows.push({ kind: 'data', fields: [field] });
-  }
-  if (shelfEnabled(preferences)) {
-    const after = (kind: CardRow['kind']) => rows.findIndex((row) => row.kind === kind);
-    const anchor = after('rating') >= 0 ? after('rating') : after('subtitle');
-    rows.splice(anchor + 1, 0, { kind: 'shelf' });
-  }
+  if (subtitle) rows.push({ kind: 'subtitle', field: subtitle });
+  if (rating) rows.push({ kind: 'rating', field: rating });
+  if (number) rows.push({ kind: 'number', field: number });
+  if (shelfEnabled(preferences)) rows.push({ kind: 'shelf' });
+  if (tags) rows.push({ kind: 'tags', field: tags });
+  if (rest.length) rows.push({ kind: 'data', fields: rest });
   return {
     rows,
     stripped: !preferences.images || (!!imageRole && !shown.includes(imageRole)),

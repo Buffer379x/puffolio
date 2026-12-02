@@ -41,18 +41,18 @@ it('keeps the familiar card for the starter order', () => {
   expect(rows([hersteller, note, bild, tags, farbe, nikotin])).toEqual([
     'subtitle[hersteller]',
     'rating[note]',
+    'number[nikotin]',
     'shelf',
     'tags[tags]',
-    'data[nikotin]',
   ]);
 });
-it('follows the field order', () => {
+it('puts the fields in the same places whatever the field order', () => {
   expect(rows([nikotin, tags, note, hersteller])).toEqual([
-    'data[nikotin]',
-    'tags[tags]',
-    'rating[note]',
-    'shelf',
     'subtitle[hersteller]',
+    'rating[note]',
+    'number[nikotin]',
+    'shelf',
+    'tags[tags]',
   ]);
 });
 it('treats only the first text field as the subtitle', () => {
@@ -62,21 +62,37 @@ it('treats only the first text field as the subtitle', () => {
     'data[zweit]',
   ]);
 });
-it('groups neighbouring data fields and separates them at other rows', () => {
+it('shows the first number on the meta line and further fields below in the field order', () => {
   const a = field('a', 'number');
   const b = field('b', 'date');
   const c = field('c', 'boolean');
-  expect(rows([a, b, tags, c], { shelfLifeMonths: 0, roles: {} })).toEqual([
-    'data[a,b]',
+  const d = field('d', 'number');
+  expect(rows([a, b, tags, c, d], { shelfLifeMonths: 0, roles: {} })).toEqual([
+    'number[a]',
     'tags[tags]',
-    'data[c]',
+    'data[b,c,d]',
+  ]);
+});
+it('takes the first rating as the main rating without a rating role', () => {
+  const first = field('erste', 'rating');
+  expect(rows([first, field('zweite', 'rating')], { shelfLifeMonths: 0, roles: {} })).toEqual([
+    'rating[erste]',
+    'data[zweite]',
+  ]);
+});
+it('shows further tag fields as label and value', () => {
+  const more = field('mehr', 'tags');
+  expect(rows([tags, more], { shelfLifeMonths: 0, roles: {} })).toEqual([
+    'tags[tags]',
+    'data[mehr]',
   ]);
 });
 it('places the shelf bar behind the subtitle when no rating is visible', () => {
   expect(rows([hersteller, tags])).toEqual(['subtitle[hersteller]', 'shelf', 'tags[tags]']);
 });
-it('leads with the shelf bar when neither rating nor subtitle is visible', () => {
-  expect(rows([tags, nikotin])).toEqual(['shelf', 'tags[tags]', 'data[nikotin]']);
+it('leads with the meta line or the shelf bar when no subtitle is visible', () => {
+  expect(rows([tags, nikotin])).toEqual(['number[nikotin]', 'shelf', 'tags[tags]']);
+  expect(rows([tags])).toEqual(['shelf', 'tags[tags]']);
 });
 it('shows no shelf row when shelf life is off', () => {
   expect(rows([note], { shelfLifeMonths: 0 })).toEqual(['rating[note]']);
@@ -88,8 +104,10 @@ it('treats further rating fields as data', () => {
     'data[zweite]',
   ]);
 });
-it('gives image and colour roles no row', () => {
+it('gives image and colour roles no row, further image fields one', () => {
   expect(rows([bild, farbe], { shelfLifeMonths: 0 })).toEqual([]);
+  const zweitbild = field('zweitbild', 'image');
+  expect(rows([bild, zweitbild], { shelfLifeMonths: 0 })).toEqual(['data[zweitbild]']);
 });
 it('leaves out archived, unchosen and not visible fields', () => {
   const fields = [

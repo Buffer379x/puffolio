@@ -195,7 +195,11 @@ it('summarizes nested filters and removes one condition without flattening AND/O
       { fieldId: 'favorite', operator: 'eq', value: true },
     ],
   });
-  expect(screen.getByRole('button', { name: 'Filter zurücksetzen' })).toBeVisible();
+  expect(
+    within(screen.getByRole('group', { name: 'Schnellfilter' })).getByRole('button', {
+      name: 'Alles zurücksetzen',
+    }),
+  ).toBeVisible();
 });
 it('exports only selected liquid IDs from the selection bar', async () => {
   let selection: any;
@@ -243,7 +247,11 @@ it('exports only selected liquid IDs from the selection bar', async () => {
   mount(<LiquidsPage query="?view=list" />);
   await screen.findByRole('button', { name: 'Eins' });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Eins auswählen' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Auswahl exportieren' }));
+  fireEvent.click(
+    within(screen.getByRole('region', { name: 'Auswahl' })).getByRole('button', {
+      name: 'Exportieren',
+    }),
+  );
   await waitFor(() => expect(selection).toEqual({ ids: ['one'] }));
 });
 
@@ -282,12 +290,12 @@ it.each(
     expect(requested).toEqual(filters);
     expect(route).toBe('');
     expect(screen.getByRole('button', { name: 'Ungültigen Feldfilter entfernen' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Filter (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Filter, 1 aktiv' }));
     const dialog = screen.getByRole('dialog', { name: 'Filter' });
     expect(
       within(dialog).getByText('Ungültiger Feldfilter. Bitte entfernen und neu anlegen.'),
     ).toBeVisible();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Schließen' }));
     expect(route).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Ungültigen Feldfilter entfernen' }));
     expect(new URLSearchParams(route.split('?')[1]).has('filters')).toBe(false);
