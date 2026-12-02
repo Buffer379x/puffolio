@@ -1,28 +1,38 @@
 import { useId } from 'react';
-import { PageHeader, ItemCard } from '../../components/ui';
 import { useApp } from '../../app/state';
+import { Icon } from '../../ui/icons';
+import { PageHeader } from '../../ui/display';
+
+/** /tools stays reachable for old bookmarks; the navigation links straight to the calculator. */
 export function ToolsPage() {
   const { navigate } = useApp();
-  const titleId = useId();
+  const name = useId();
+  const text = useId();
   return (
     <>
-      <PageHeader title="Tools" />
-      <div className="liquid-grid">
-        <a
-          className="tool-card-link"
-          aria-labelledby={titleId}
-          href="/tools/nicotine"
-          onClick={(e) => {
-            e.preventDefault();
-            navigate('/tools/nicotine');
-          }}
-        >
-          <ItemCard
-            image={<img className="item-image" src="/tools/nicotine.svg" alt="" />}
-            title={<span id={titleId}>Nikotinrechner</span>}
-          />
-        </a>
-      </div>
+      <PageHeader title="Werkzeuge" />
+      <ul className="tool-list">
+        <li>
+          <a
+            className="tool-list__link"
+            href="/tools/nicotine"
+            aria-labelledby={name}
+            aria-describedby={text}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/tools/nicotine');
+            }}
+          >
+            <Icon name="calculator" />
+            <span>
+              <strong id={name}>Nikotinrechner</strong>
+              <span className="muted" id={text}>
+                Mischung aus Base, Shot und Aroma berechnen
+              </span>
+            </span>
+          </a>
+        </li>
+      </ul>
     </>
   );
 }

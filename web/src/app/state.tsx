@@ -18,7 +18,7 @@ export const AppContext = createContext<{
   preferences: Preferences;
   savePreferences: (patch: Partial<Preferences>) => Promise<void>;
   refresh: () => Promise<void>;
-  logout: () => Promise<void>;
+  logout: () => Promise<boolean>;
   navigate: (path: string, options?: { replace?: boolean }) => void;
 }>({} as never);
 export const useApp = () => useContext(AppContext);
@@ -86,6 +86,13 @@ export function Theme({ theme }: { theme: Preferences['theme'] }) {
     const apply = () => {
       document.documentElement.dataset.theme =
         theme === 'system' ? (m.matches ? 'dark' : 'light') : theme;
+      // The browser bar follows the chosen theme, not only the system's.
+      const bar = getComputedStyle(document.documentElement).getPropertyValue('--bg-bar').trim();
+      if (bar)
+        document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+          meta.removeAttribute('media');
+          meta.setAttribute('content', bar);
+        });
     };
     apply();
     try {
@@ -126,7 +133,7 @@ export function DataProvider({
 }: {
   me: Me;
   setMe: (m: Me) => void;
-  logout: () => Promise<void>;
+  logout: () => Promise<boolean>;
   navigate: (s: string, options?: { replace?: boolean }) => void;
   children: ReactNode;
 }) {

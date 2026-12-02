@@ -3,7 +3,14 @@ import type { Media, Crop } from '../app/types';
 import { api } from '../app/api';
 import { useAction } from '../app/state';
 import { cropAt, cropPosition } from './cropGeometry';
-import { Dialog, Button, ErrorMessage } from './ui';
+import { Button } from '../ui/controls';
+import { Notice } from '../ui/display';
+import { Dialog } from '../ui/overlays';
+/**
+ * "Bildausschnitt": a square of the photo. Drag the photo or use the three sliders (they
+ * also work with the arrow keys); the server cuts the frame. A cancelled or closed dialog
+ * never applies a crop that was still on its way.
+ */
 export function ImageCropEditor({
   media,
   onCancel,
@@ -20,6 +27,7 @@ export function ImageCropEditor({
   const [maxZoom] = useState(() =>
     Math.max(5, media.crop ? cropPosition(media.width, media.height, media.crop).zoom : 5),
   );
+  const area = useRef<HTMLDivElement>(null);
   const active = useRef(true);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -45,15 +53,17 @@ export function ImageCropEditor({
   return (
     <Dialog
       title="Bildausschnitt"
-      width="wide"
+      size="md"
+      className="crop-dialog"
       onClose={cancel}
       footer={
         <>
           <Button onClick={cancel}>Abbrechen</Button>
           <Button
             variant="primary"
-            disabled={a.busy}
-            onClick={() =>
+            loading={a.busy}
+            onClick={() => {
+              if (a.busy) return;
               void a.run(async () => {
                 const controller = new AbortController();
                 pending.current = controller;
@@ -64,44 +74,50 @@ export function ImageCropEditor({
                   controller.signal,
                 );
                 if (active.current && !controller.signal.aborted) onAccept(saved);
-              })
-            }
+              });
+            }}
           >
             Ausschnitt übernehmen
           </Button>
         </>
       }
     >
-      <div className="crop-stage">
-        <div
-          className="crop-frame"
-          style={style}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setDrag({ x: position.x, y: position.y, startX: e.clientX, startY: e.clientY });
-          }}
-          onPointerMove={(e) => {
-            if (!drag) return;
-            const r = e.currentTarget.getBoundingClientRect();
-            const dx =
-              (((e.clientX - drag.startX) / r.width) * 100 * crop.width) /
-              Math.max(0.001, 1 - crop.width);
-            const dy =
-              (((e.clientY - drag.startY) / r.height) * 100 * crop.height) /
-              Math.max(0.001, 1 - crop.height);
-            setPosition({
-              ...position,
-              x: Math.max(0, Math.min(100, drag.x - dx)),
-              y: Math.max(0, Math.min(100, drag.y - dy)),
-            });
-          }}
-          onPointerUp={() => setDrag(undefined)}
-          onPointerCancel={() => setDrag(undefined)}
-        >
+      {a.error ? (
+        <Notice tone="danger" title="Ausschnitt nicht übernommen">
+          {a.error instanceof Error ? a.error.message : 'Anfrage fehlgeschlagen.'} Erneut
+          versuchen.
+        </Notice>
+      ) : null}
+      <div
+        className={'crop ' + (drag ? 'crop--dragging' : '')}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setDrag({ x: position.x, y: position.y, startX: e.clientX, startY: e.clientY });
+        }}
+        onPointerMove={(e) => {
+          if (!drag || !area.current) return;
+          const r = area.current.getBoundingClientRect();
+          const dx =
+            (((e.clientX - drag.startX) / r.width) * 100 * crop.width) /
+            Math.max(0.001, 1 - crop.width);
+          const dy =
+            (((e.clientY - drag.startY) / r.height) * 100 * crop.height) /
+            Math.max(0.001, 1 - crop.height);
+          setPosition({
+            ...position,
+            x: Math.max(0, Math.min(100, drag.x - dx)),
+            y: Math.max(0, Math.min(100, drag.y - dy)),
+          });
+        }}
+        onPointerUp={() => setDrag(undefined)}
+        onPointerCancel={() => setDrag(undefined)}
+      >
+        <div className="crop__area" ref={area} style={style}>
           <img draggable={false} src={media.masterUrl} alt="Bildausschnitt verschieben" />
+          <span className="crop__frame" aria-hidden="true" />
         </div>
       </div>
-      <div className="crop-controls">
+      <div className="crop__controls">
         {(
           [
             ['zoom', 'Zoom', 1, maxZoom, 0.01],
@@ -109,8 +125,8 @@ export function ImageCropEditor({
             ['y', 'Vertikal', 0, 100, 0.1],
           ] as const
         ).map(([key, label, min, max, step]) => (
-          <label key={key}>
-            {label}
+          <label key={key} className="crop__control">
+            <span className="field__label">{label}</span>
             <input
               aria-label={label}
               type="range"
@@ -123,7 +139,10 @@ export function ImageCropEditor({
           </label>
         ))}
       </div>
-      <ErrorMessage error={a.error} />
+      <p className="field__hint">
+        Bild ziehen, um den Ausschnitt zu verschieben. Mit den Reglern geht es auch per
+        Pfeiltasten.
+      </p>
     </Dialog>
   );
 }

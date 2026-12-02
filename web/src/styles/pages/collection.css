@@ -1,0 +1,588 @@
+/* Page layouts arrange components; they never restyle a shared component class. */
+/* ================= Collection ================= */
+.collection .page-header {
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+.collection .page-header > div:first-child {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+.collection .page-header__meta {
+  margin-top: 0;
+}
+.views-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.views-tabs {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.toolbar__search {
+  flex: 1 1 280px;
+  max-width: 440px;
+}
+.toolbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.sort-btn {
+  color: var(--text-2);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.chips__reset {
+  margin-left: var(--space-1);
+}
+@media (max-width: 719px) {
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+  .toolbar__search {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  .toolbar__end {
+    margin-left: 0;
+  }
+  .toolbar__end .segmented {
+    display: none;
+  }
+  /* One line of chips that scrolls, instead of three wrapped lines. */
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--page-pad)) var(--space-4);
+    padding: 2px var(--page-pad);
+    scrollbar-width: none;
+  }
+  .chips > * {
+    flex: none;
+  }
+}
+.liquid-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 599px) {
+  .liquid-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+@media (max-width: 359px) {
+  .liquid-grid {
+    gap: var(--space-2);
+  }
+}
+.photo-check {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+.photo-check input {
+  margin: 0;
+}
+
+/* table cells */
+/* Typed values never break inside: dates, numbers with their unit, colours, stars. */
+.collection .table td:is(
+    [data-type='number'],
+    [data-type='date'],
+    [data-type='color'],
+    [data-type='rating'],
+    [data-type='boolean']
+  ) {
+  white-space: nowrap;
+}
+/* When many columns make the table scroll, the check boxes and the name stay at the left
+   edge, so every row keeps its name in view (the actions stay at the right edge). */
+.collection .table {
+  --check-col: 52px;
+}
+.collection .table .table__check {
+  width: var(--check-col);
+  min-width: var(--check-col);
+  max-width: var(--check-col);
+}
+.collection .table .table__check,
+.collection .table .table__namehead,
+.collection .table .table__rowhead {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+.collection .table .table__check + .table__namehead,
+.collection .table .table__check + .table__rowhead {
+  left: var(--check-col);
+}
+.collection .table tbody .table__check,
+.collection .table tbody .table__rowhead {
+  background: var(--surface);
+}
+.collection .table tbody tr:hover .table__check,
+.collection .table tbody tr:hover .table__rowhead {
+  background: var(--surface-hover);
+}
+.collection .table tbody tr[aria-selected='true'] .table__check,
+.collection .table tbody tr[aria-selected='true'] .table__rowhead {
+  background: var(--accent-soft);
+}
+.cell-liquid {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 200px;
+}
+.cell-liquid__text {
+  display: grid;
+  min-width: 0;
+}
+.cell-liquid__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+}
+button.cell-liquid__name:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.cell-liquid__sub {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.row-actions {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.reveal-row {
+  opacity: 0;
+}
+tr:hover .reveal-row,
+tr:focus-within .reveal-row {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .reveal-row {
+    opacity: 1;
+  }
+}
+.is-fav,
+.fav-inline {
+  color: var(--favorite);
+}
+.fav-inline {
+  display: inline-grid;
+}
+tr.is-consumed .cell-liquid__name,
+.row.is-consumed .row__name {
+  color: var(--text-2);
+}
+
+/* phone rows */
+.rows {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.row.is-selected {
+  background: var(--accent-soft);
+}
+.row__open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+.row__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+  line-height: 20px;
+}
+.row__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.row__end {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+/* The check box target is 40 × 40 px with a mouse too (44 px high on touch), as in the table. */
+.row__check {
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* bulk selection */
+.bulk-bar {
+  position: sticky;
+  bottom: var(--space-5);
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--space-5) auto 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+.bulk-bar__count {
+  margin-right: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+@media (max-width: 899px) {
+  .bulk-bar {
+    bottom: calc(var(--tabbar-height) + var(--space-3));
+  }
+}
+
+/* filter drawer */
+.filter-form {
+  display: grid;
+  gap: var(--space-6);
+}
+.filter-form__checks {
+  display: grid;
+  gap: var(--space-2);
+}
+.filter-form__range {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+.filter-form__advanced {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.filter-form__advanced > .btn {
+  margin-left: calc(-1 * var(--space-3));
+}
+.condition-builder {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.condition {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr auto;
+  gap: var(--space-2);
+}
+
+
+/* ================= Collection: product additions ================= */
+/* Everything below is scoped to the collection page; dialogs and the drawer render inside it. */
+
+/* Loading the next page or filter: the old result stays readable, dimmed. */
+.collection__body[aria-busy='true'] {
+  opacity: 0.6;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+.collection .sort-btn__label {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Many own fields make a long sort menu: it scrolls instead of leaving the screen. */
+.collection .sort-anchor {
+  display: inline-flex;
+}
+.collection .sort-anchor .menu {
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+}
+.collection .sort-anchor .menu__item span {
+  overflow-wrap: anywhere;
+}
+.views-row__error {
+  flex-basis: 100%;
+  margin-bottom: var(--space-2);
+}
+.collection .views-row {
+  flex-wrap: wrap;
+}
+
+/* Cards without a photo (images off or the image field not shown). */
+.collection .liquid-card--controls .liquid-card__head {
+  padding-right: 72px;
+}
+.collection .liquid-card--selectable .liquid-card__head {
+  padding-left: 40px;
+}
+.collection .liquid-card--bare .liquid-card__corner,
+.collection .liquid-card--bare .liquid-card__select {
+  top: var(--space-2);
+}
+.collection .liquid-card--bare .liquid-card__select {
+  left: var(--space-2);
+}
+
+/* Field values in cells, rows and card lines. */
+.collection .field-thumb {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  vertical-align: middle;
+}
+.collection .liquid-card__field dd .field-thumb {
+  width: 24px;
+  height: 24px;
+}
+.collection .color-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.collection .color-cell__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-xs);
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  flex: none;
+}
+.collection .cell-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 320px;
+}
+.collection .liquid-card__field dd .tags {
+  justify-content: flex-end;
+}
+
+/* Groups of own conditions among the chips. */
+.chip-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: 2px var(--space-2) 2px var(--space-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-full);
+}
+.chip-group__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+@media (max-width: 719px) {
+  .chip-group {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Own conditions in the filter drawer. */
+.filter-form__hint {
+  margin: var(--space-2) 0 0;
+}
+.condition-group {
+  display: grid;
+  gap: var(--space-3);
+}
+.condition-group--nested {
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+}
+.condition-group__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.condition-group__op {
+  width: auto;
+  max-width: 100%;
+}
+.condition {
+  grid-template-areas: 'field op value remove';
+  align-items: center;
+}
+.condition > :nth-child(1) {
+  grid-area: field;
+}
+.condition > :nth-child(2) {
+  grid-area: op;
+}
+.condition > :nth-child(3) {
+  grid-area: value;
+}
+.condition > :nth-child(4) {
+  grid-area: remove;
+}
+.condition__wide {
+  grid-column: 1 / -1;
+}
+.condition__range {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.condition__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.condition__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--chip-color, var(--text-muted)) var(--tag-dot), var(--text));
+  flex: none;
+}
+.input-unit--sm {
+  height: var(--control-sm);
+}
+.input-unit--sm .input-unit__unit {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--text-xs);
+}
+@media (max-width: 599px) {
+  .condition {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'field op remove'
+      'value value value';
+  }
+}
+
+/* The fields dialog and the bulk tag dialog. */
+.fields-choice {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+.bulk-tags__note {
+  margin-bottom: var(--space-4);
+}
+.bulk-tags__list {
+  margin-bottom: var(--space-2);
+}
+/* Touch: the small controls of the collection get a 40 px target, the drawing stays. */
+@media (pointer: coarse) {
+  .collection .chip__remove {
+    position: relative;
+  }
+  .collection .chip__remove::after {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
+  .collection .row__check {
+    min-height: var(--control-lg);
+  }
+  .collection .photo-check {
+    width: 40px;
+    height: 40px;
+  }
+}
+/* Card lines line up across a grid row, whatever the name length or the values: each line of
+   a card is one shared row of the grid (as in 0.4.1). Without subgrid, the tags sit at the
+   bottom of the card instead. */
+.collection .liquid-card__body > .liquid-card__tags {
+  margin-top: auto;
+}
+.collection .liquid-card__badge {
+  display: block;
+  margin-top: var(--space-1);
+}
+@supports (grid-template-rows: subgrid) {
+  .collection .liquid-grid .liquid-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: span var(--card-rows, 1);
+    grid-template-rows: subgrid;
+    row-gap: var(--space-2);
+    padding-bottom: var(--space-3);
+  }
+  .collection .liquid-grid .liquid-card__body {
+    display: contents;
+  }
+  .collection .liquid-grid .liquid-card__body > * {
+    min-width: 0;
+    margin-inline: var(--space-3);
+  }
+  .collection .liquid-grid .liquid-card__head {
+    margin-top: var(--space-1);
+  }
+  .collection .liquid-grid .liquid-card--bare .liquid-card__head {
+    margin-top: var(--space-3);
+  }
+  .collection .liquid-grid .liquid-card__body > .liquid-card__tags {
+    margin-top: 0;
+  }
+}

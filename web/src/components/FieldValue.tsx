@@ -1,7 +1,8 @@
-import type { Field, Scalar, Tag } from '../app/types';
+import type { Field, Scalar, Tag as TagT } from '../app/types';
 import { formatDate, formatNumber } from '../features/fields/values';
+import { Stars, Tag } from '../ui/display';
 import { paletteColor } from './PalettePicker';
-import { Stars } from './ui';
+/** One stored value for reading: units, German dates and numbers, stars, tags, swatches. */
 export function FieldValue({
   field,
   value,
@@ -9,13 +10,13 @@ export function FieldValue({
 }: {
   field: Field;
   value: Scalar | undefined;
-  tags?: Tag[];
+  tags?: TagT[];
 }) {
   if (value === null || value === undefined) return <span className="muted">—</span>;
   switch (field.type) {
     case 'number':
       return (
-        <span className="tabular">
+        <span className="num">
           {formatNumber(String(value))}
           {field.config.unit ? ' ' + field.config.unit : ''}
         </span>
@@ -28,18 +29,19 @@ export function FieldValue({
       return <Stars value={Number(value)} max={field.config.stars || 5} />;
     case 'image':
       return (
-        <img
-          className="item-image"
-          loading="lazy"
-          src={'/api/v1/media/' + value + '?variant=thumbnail'}
-          alt={field.label}
-        />
+        <span className="liquid-image liquid-image--thumb">
+          <img
+            loading="lazy"
+            src={'/api/v1/media/' + value + '?variant=thumbnail'}
+            alt={field.label}
+          />
+        </span>
       );
     case 'color':
       return (
-        <span className="color-value">
-          <span style={{ backgroundColor: String(value) }} />
-          {String(value)}
+        <span className="inline-list color-value">
+          <span className="swatch" style={{ backgroundColor: String(value) }} />
+          <span className="num">{String(value)}</span>
         </span>
       );
     case 'select':
@@ -52,13 +54,11 @@ export function FieldValue({
           {(value as string[]).map((id) => {
             const t = tags.find((t) => t.id === id);
             return (
-              <span
-                className="tag"
+              <Tag
                 key={id}
-                style={{ backgroundColor: paletteColor(t?.paletteId || 'slate') }}
-              >
-                {t?.name || 'Tag nicht verfügbar'}
-              </span>
+                name={t?.name || 'Tag nicht verfügbar'}
+                color={paletteColor(t?.paletteId || 'slate')}
+              />
             );
           })}
         </span>

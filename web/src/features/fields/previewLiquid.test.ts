@@ -97,14 +97,15 @@ it('lists a card from top to bottom, one line per field', () => {
     'Name',
     'Hersteller',
     'Bewertung',
+    'Menge',
     'Haltbarkeit',
     'Aromen',
-    'Menge',
     'Kauf',
   ]);
 });
-it('names the colour band when images are off', () => {
+it('starts with the name when images are off, as the card has no photo and no colour band', () => {
   const fields = [field('bild', 'image')];
   const layout = cardLayout(fields, prefs(fields, { images: false }));
-  expect(cardOrder(layout).slice(0, 2)).toEqual(['Farbstreifen', 'Name']);
+  expect(cardOrder(layout)[0]).toBe('Name');
+  expect(cardOrder(layout)).not.toContain('Farbstreifen');
 });

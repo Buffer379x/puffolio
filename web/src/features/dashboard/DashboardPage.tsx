@@ -1,809 +1,583 @@
-import { createUUID } from '../../app/uuid';
-import { useDraftGuard } from '../../components/useDraftGuard';
-import { FieldValue } from '../../components/FieldValue';
-import { LiquidImage } from '../../components/LiquidImage';
-import { ShelfBar } from '../../components/ShelfBar';
-import { useState } from 'react';
-import { api } from '../../app/api';
-import type {
-  Field,
-  Filter,
-  Layout,
-  Liquid,
-  Tag,
-  Widget,
-  WidgetResult,
-  WidgetType,
-} from '../../app/types';
-import { useApp, useLoad, useAction, useDirty, useCanEdit } from '../../app/state';
-import {
-  Button,
-  IconButton,
-  Dialog,
-  ErrorMessage,
-  Empty,
-  Icon,
-  Panel,
-  PageHeader,
-  Confirm,
-  Stars,
-} from '../../components/ui';
-import { FieldInput } from '../../components/FieldInput';
-import { paletteColor } from '../../components/PalettePicker';
-import { formatNumber } from '../fields/values';
-import { LiquidEditor } from '../liquids/LiquidEditor';
+/*
+ * Übersicht: key figures as a band, lists and charts in rows of equal height, and the
+ * customise mode ("Anpassen", administrator only) that edits a draft of the whole layout.
+ */
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
+import { api, APIError } from '../../app/api';
+import { useAction, useApp, useCanEdit, useDirty, useLoad } from '../../app/state';
+import type { Layout, Liquid, Widget, WidgetResult } from '../../app/types';
+import { ErrorMessage } from '../../components/ui';
+import { Button } from '../../ui/controls';
+import { Empty, PageHeader, Skeleton } from '../../ui/display';
+import { focusLater, neighbour, openSel } from '../../ui/focus';
+import { Icon } from '../../ui/icons';
+import { Confirm, Menu, useToast } from '../../ui/overlays';
 import { LiquidDetail } from '../liquids/LiquidDetail';
-import { FilterBuilder } from '../liquids/FilterBuilder';
-import { normalizeFilter, useTags } from '../liquids/data';
-import { useToast } from '../../components/toast';
-import { ColumnChart, DonutChart, ShelfStatusChart } from './charts';
-import { parseWidgetLimit } from './widgetLimit';
-const titles: Record<WidgetType, string> = {
-  count: 'Anzahl Liquids',
-  favorites: 'Favoriten',
-  average: 'Durchschnittsbewertung',
-  expired: 'Abgelaufen',
-  expiring: 'Läuft bald ab',
-  sum: 'Summe',
-  recent: 'Zuletzt hinzugefügt',
-  low: 'Unter Grenzwert',
-  tags: 'Tag-Verteilung',
-  donut: 'Kreisdiagramm',
-  ratings: 'Bewertungsverteilung',
-  shelfStatus: 'Haltbarkeit im Überblick',
-  timeline: 'Pro Monat',
-  top: 'Bestbewertet',
-  dates: 'Datumsliste',
-};
-const fieldTypes: Partial<Record<WidgetType, string[]>> = {
-  sum: ['number'],
-  average: ['rating'],
-  low: ['number'],
-  tags: ['tags'],
-  dates: ['date'],
-  donut: ['tags', 'select', 'text', 'rating', 'boolean'],
-  ratings: ['rating'],
-  timeline: ['date'],
-  top: ['rating', 'number'],
-};
-const limitedTypes: WidgetType[] = ['recent', 'low', 'tags', 'dates', 'expiring', 'donut', 'top'];
-const statIcons: Partial<Record<WidgetType, string>> = {
-  count: 'liquids',
-  favorites: 'heart',
-  average: 'star',
-  sum: 'box',
-  expired: 'calendar',
-};
-function WidgetEditor({
-  widget,
-  onClose,
-  onAccept,
-}: {
-  widget?: Widget;
-  onClose: () => void;
-  onAccept: (w: Widget) => void;
-}) {
-  const { fields, preferences } = useApp();
-  const tags = useTags();
-  const [draft, setDraft] = useState<Widget>(() =>
-    widget
-      ? structuredClone(widget)
-      : {
-          id: createUUID(),
-          type: 'count',
-          title: titles.count,
-          size: 'small',
-          limit: 5,
-        },
-  );
-  const [initial] = useState(() => JSON.stringify(draft));
-  const [initialLimit] = useState(() => String(draft.limit || 5));
-  const [limitText, setLimitText] = useState(initialLimit);
-  const guard = useDraftGuard(
-    JSON.stringify(draft) !== initial || limitText !== initialLimit,
-    onClose,
-  );
-  const [error, setError] = useState<unknown>();
-  const types = fieldTypes[draft.type];
-  const referenced = fields.find((f) => f.id === draft.fieldId && !f.archived);
-  const patch = (p: Partial<Widget>) => setDraft({ ...draft, ...p });
-  return (
-    <Dialog
-      title={widget ? 'Widget bearbeiten' : 'Widget hinzufügen'}
-      onClose={guard.close}
-      footer={
-        <>
-          <Button onClick={guard.close}>Abbrechen</Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              try {
-                const w = {
-                  ...draft,
-                  filters: normalizeFilter(draft.filters, fields),
-                };
-                if (types && !referenced) throw new Error('Feld auswählen.');
-                if (limitedTypes.includes(w.type)) {
-                  const limit = parseWidgetLimit(limitText);
-                  if (limit === null) throw new Error('Einträge: ganze Zahl von 1 bis 10 eingeben.');
-                  w.limit = limit;
-                }
-                if (w.type === 'low' && !w.threshold?.trim())
-                  throw new Error('Grenzwert eingeben.');
-                if (w.type === 'dates' && !w.window && (!w.from || !w.to || w.from > w.to))
-                  throw new Error('Gültiges Datumsfenster wählen.');
-                if (w.type === 'low' && referenced && w.threshold !== undefined)
-                  w.threshold = String(
-                    normalizeFilter(
-                      {
-                        fieldId: referenced.id,
-                        operator: 'eq',
-                        value: w.threshold,
-                      },
-                      fields,
-                    )?.value,
-                  );
-                onAccept(w);
-              } catch (e) {
-                setError(e);
-              }
-            }}
-          >
-            Übernehmen
-          </Button>
-        </>
-      }
-    >
-      <div className="form-grid">
-        <label className="form-field">
-          Widgettyp
-          <select
-            aria-label="Widgettyp"
-            value={draft.type}
-            onChange={(e) => {
-              const t = e.target.value as WidgetType;
-              patch({
-                type: t,
-                title: titles[t],
-                fieldId:
-                  t === 'dates' || t === 'timeline'
-                    ? preferences.roles.purchase
-                    : t === 'ratings' || t === 'top' || t === 'average'
-                      ? preferences.roles.rating
-                      : undefined,
-                window: t === 'dates' ? 'past' : undefined,
-              });
-            }}
-          >
-            {Object.entries(titles).map(([id, title]) => (
-              <option key={id} value={id}>
-                {title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form-field">
-          Größe
-          <select
-            aria-label="Widgetgröße"
-            value={draft.size}
-            onChange={(e) => patch({ size: e.target.value as Widget['size'] })}
-          >
-            <option value="small">Klein</option>
-            <option value="medium">Mittel</option>
-            <option value="wide">Breit</option>
-          </select>
-        </label>
-        <label className="form-field full">
-          Titel
-          <input
-            aria-label="Widgettitel"
-            value={draft.title}
-            maxLength={100}
-            onChange={(e) => patch({ title: e.target.value })}
-          />
-        </label>
-        {types && (
-          <label className="form-field full">
-            Feld
-            <select
-              aria-label="Widgetfeld"
-              value={draft.fieldId || ''}
-              onChange={(e) => patch({ fieldId: e.target.value })}
-            >
-              <option value="">Feld auswählen</option>
-              {fields
-                .filter((f) => !f.archived && types.includes(f.type))
-                .map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
-                ))}
-            </select>
-          </label>
-        )}
-        {limitedTypes.includes(draft.type) && (
-          <label className="form-field">
-            Einträge
-            <input
-              aria-label="Widgeteinträge"
-              inputMode="numeric"
-              value={limitText}
-              aria-invalid={parseWidgetLimit(limitText) === null}
-              onChange={(e) => setLimitText(e.target.value)}
-            />
-          </label>
-        )}
-        {draft.type === 'low' && referenced && (
-          <>
-            <FieldInput
-              field={{ ...referenced, label: 'Grenzwert', required: true }}
-              value={draft.threshold ?? null}
-              onChange={(v) => patch({ threshold: String(v ?? '') })}
-            />
-            <label className="check-row full">
-              <input
-                type="checkbox"
-                checked={!!draft.inclusive}
-                onChange={(e) => patch({ inclusive: e.target.checked })}
-              />
-              Grenzwert einschließen
-            </label>
-          </>
-        )}
-        {draft.type === 'dates' && (
-          <>
-            <label className="form-field">
-              Zeitraum
-              <select
-                aria-label="Widgetzeitraum"
-                value={draft.window || 'custom'}
-                onChange={(e) =>
-                  patch({
-                    window: e.target.value === 'custom' ? undefined : (e.target.value as 'past'),
-                  })
-                }
-              >
-                <option value="past">Vergangen, neueste zuerst</option>
-                <option value="upcoming">Bevorstehend</option>
-                <option value="custom">Fester Zeitraum</option>
-              </select>
-            </label>
-            {!draft.window &&
-              (['from', 'to'] as const).map((k, i) => (
-                <label className="form-field" key={k}>
-                  {i ? 'Bis' : 'Von'}
-                  <input
-                    type="date"
-                    aria-label={i ? 'Widget bis' : 'Widget von'}
-                    value={draft[k] || ''}
-                    onChange={(e) => patch({ [k]: e.target.value })}
-                  />
-                </label>
-              ))}
-          </>
-        )}
-      </div>
-      <fieldset>
-        <legend>Filter</legend>
-        <FilterBuilder
-          fields={fields}
-          tags={tags.data}
-          value={draft.filters}
-          onChange={(filters) => patch({ filters })}
-        />
-      </fieldset>
-      <ErrorMessage error={error} />
-      {guard.confirmation}
-    </Dialog>
-  );
+import { LiquidEditor } from '../liquids/LiquidEditor';
+import { useTags } from '../liquids/data';
+import { WidgetEditor } from './WidgetEditor';
+import { MAX_WIDGETS, bands, isStat, move, ownFilter, titleOf } from './widgetData';
+import {
+  StatWidget,
+  WidgetBody,
+  WidgetLink,
+  WidgetSkeleton,
+  widgetSubtitle,
+  type Open,
+} from './widgets';
+
+const TOTAL = 'overview-total';
+interface Results {
+  /** The widgets and settings these results answer; older ones still show while new load. */
+  key: string;
+  items: WidgetResult[];
+  /** All liquids, or undefined when unknown. */
+  total?: number;
+  /** Liquids each filtered favourites widget counts from, by widget id. */
+  all: Record<string, number | undefined>;
 }
-/** The first text field reads as a card's subtitle, whatever it is named. */
-const subtitleOf = (liquid: Liquid, fields: Field[]) => {
-  const field = fields.find((f) => f.type === 'text' && !f.archived);
-  const value = field && liquid.values[field.id]?.value;
-  return typeof value === 'string' ? value : '';
-};
-function StatBody({
-  widget,
-  result,
-  field,
-}: {
-  widget: Widget;
-  result: WidgetResult;
-  field?: Field;
-}) {
-  const { navigate, preferences } = useApp();
-  const unit = field?.config.unit;
-  const count = result.count ?? 0;
-  if (widget.type === 'favorites')
-    return (
-      <>
-        <button
-          type="button"
-          className="stat-value stat-link name-button"
-          onClick={() => navigate('/liquids?favorite=true')}
-        >
-          {count}
-        </button>
-        <p className="stat-note">Markiert</p>
-      </>
-    );
-  if (widget.type === 'count')
-    return (
-      <>
-        <button
-          type="button"
-          className="stat-value stat-link name-button"
-          onClick={() => navigate('/liquids')}
-        >
-          {count}
-        </button>
-        <p className="stat-note">{count === 1 ? 'Eintrag' : 'Einträge'}</p>
-      </>
-    );
-  if (widget.type === 'expired')
-    return (
-      <>
-        <div className="stat-value">{preferences.shelfLifeMonths > 0 ? count : '—'}</div>
-        <p className="stat-note">
-          {preferences.shelfLifeMonths > 0
-            ? `Haltedauer ${
-                preferences.shelfLifeMonths % 12
-                  ? preferences.shelfLifeMonths + ' Monate'
-                  : preferences.shelfLifeMonths / 12 + ' Jahre'
-              }`
-            : 'Keine Haltedauer festgelegt'}
-        </p>
-      </>
-    );
-  if (!result.value) return <div className="stat-note">Keine Daten</div>;
-  return (
-    <>
-      <div className="stat-value">
-        {formatNumber(result.value)}
-        {unit && <small>{unit}</small>}
-      </div>
-      <p className="stat-note">
-        {widget.type === 'average'
-          ? `${count} ${count === 1 ? 'Bewertung' : 'Bewertungen'} · von ${field?.config.stars || 5}`
-          : `${count} ${count === 1 ? 'Liquid' : 'Liquids'}`}
-      </p>
-    </>
-  );
+
+/** Shows a skeleton only when loading takes longer than 300 ms. */
+function useLate(active: boolean, ms = 300) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!active) return setLate(false);
+    const t = setTimeout(() => setLate(true), ms);
+    return () => clearTimeout(t);
+  }, [active, ms]);
+  return late;
 }
-function RecentGrid({
-  items,
-  tags,
-  onOpen,
-}: {
-  items: Liquid[];
-  tags?: Tag[];
-  onOpen: (l: Liquid) => void;
-}) {
-  const { fields, preferences } = useApp();
-  const rating = fields.find((f) => f.id === preferences.roles.rating && !f.archived);
-  const hasSubtitle = fields.some((f) => f.type === 'text' && !f.archived);
-  return (
-    <div className="recent-grid">
-      {items.map((l) => {
-        const stars = rating && l.values[rating.id]?.value;
-        return (
-          <div className="mini-card" key={l.id}>
-            <LiquidImage liquid={l} tags={tags} />
-            <button type="button" className="name-button" onClick={() => onOpen(l)}>
-              <span title={l.name}>{l.name}</span>
-            </button>
-            <p className="card-subtitle">
-              {subtitleOf(l, fields) || (hasSubtitle && <span className="muted">—</span>)}
-            </p>
-            <div className="card-rating-row">
-              {typeof stars === 'number' ? (
-                <Stars value={stars} max={rating?.config.stars || 5} />
-              ) : (
-                rating && <span className="muted">—</span>
-              )}
-            </div>
-            <ShelfBar liquid={l} />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-function RowList({
-  widget,
-  items,
-  field,
-  tags,
-  onOpen,
-}: {
-  widget: Widget;
-  items: Liquid[];
-  field?: Field;
-  tags?: Tag[];
-  onOpen: (l: Liquid) => void;
-}) {
-  const { fields } = useApp();
-  const shelfRows = widget.type === 'expiring';
-  return (
-    <ul>
-      {items.map((l) => (
-        <li className="compact-row" key={l.id}>
-          <LiquidImage liquid={l} tags={tags} compact />
-          <div className="compact-info">
-            <button type="button" className="name-button" onClick={() => onOpen(l)}>
-              <span>{l.name}</span>
-            </button>
-            {shelfRows ? <ShelfBar liquid={l} /> : <span>{subtitleOf(l, fields)}</span>}
-          </div>
-          {field && !shelfRows && l.values[field.id] && (
-            <span className={widget.type === 'low' ? 'compact-value' : 'compact-date'}>
-              <FieldValue field={field} value={l.values[field.id]?.value} tags={tags} />
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-function openTag(navigate: (url: string) => void, fieldId: string | undefined, id: string) {
-  const filter: Filter = {
-    op: 'and',
-    conditions: [{ fieldId, operator: 'any', value: [id] }],
-  };
-  navigate('/liquids?filters=' + encodeURIComponent(JSON.stringify(filter)));
-}
-function TagBars({ result, fieldId }: { result: WidgetResult; fieldId?: string }) {
-  const { navigate } = useApp();
-  const max = Math.max(...result.tags!.map((t) => t.count));
-  const open = (id: string) => openTag(navigate, fieldId, id);
-  return (
-    <ul className="tag-chart">
-      {result.tags!.map((t) => (
-        <li key={t.id}>
-          <button type="button" className="chart-button" onClick={() => open(t.id)}>
-            <div className="chart-label">
-              <span>{t.name}</span>
-              <strong>{t.count}</strong>
-            </div>
-            <div className="bar-track">
-              <div
-                className="bar-fill"
-                style={{
-                  width: `${(t.count / max) * 100}%`,
-                  backgroundColor: paletteColor(t.paletteId),
-                }}
-              />
-            </div>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
+
 export function DashboardPage() {
   const { fields, preferences, navigate } = useApp();
   const canEdit = useCanEdit();
   const toast = useToast();
+  const tags = useTags();
   const layout = useLoad((s) => api<Layout>('/dashboard', 'GET', undefined, s), []);
   const [draft, setDraft] = useState<Layout>();
-  const [widgetEdit, setWidgetEdit] = useState<{
-    widget?: Widget;
-    index?: number;
-  }>();
-  const [newLiquid, setNewLiquid] = useState(false);
-  const [detail, setDetail] = useState<Liquid>();
-  const [editLiquid, setEditLiquid] = useState<{
-    liquid: Liquid;
-    duplicate?: boolean;
-  }>();
-  const [cancelConfirm, setCancelConfirm] = useState(false);
-  const [drag, setDrag] = useState<number>();
-  const tags = useTags();
+  const [editing, setEditing] = useState<Widget | 'new'>();
+  const [discard, setDiscard] = useState(false);
+  const [detail, setDetail] = useState<{ liquid: Liquid; list: Liquid[] }>();
+  const [adding, setAdding] = useState(false);
+  const [editLiquid, setEditLiquid] = useState<{ liquid: Liquid; duplicate?: boolean }>();
+  const [said, setSaid] = useState('');
   const a = useAction();
-  const widgets = draft?.widgets || layout.data?.widgets || [];
-  const key = JSON.stringify(widgets);
-  const query = useLoad(
-    (s) =>
-      widgets.length
-        ? api<{ items: WidgetResult[] }>('/dashboard/query', 'POST', { widgets }, s)
-        : Promise.resolve({ items: [] }),
-    [key, preferences.shelfLifeMonths],
+  const widgets = draft?.widgets ?? layout.data?.widgets ?? [];
+  // The order does not change what a widget shows, so reordering does not query again.
+  const content = JSON.stringify([...widgets].sort((x, y) => (x.id < y.id ? -1 : 1)));
+  const queryKey = content + '|' + preferences.shelfLifeMonths;
+  const query = useLoad<Results>(
+    async (s) => {
+      // Totals the widgets do not carry: the whole collection, and the base of each
+      // filtered "Favoriten" ("von 8 markiert"). One extra query, no API change.
+      const extra = [
+        { id: TOTAL, type: 'count', title: '', size: 'small' },
+        ...widgets
+          .filter((w) => w.type === 'favorites' && ownFilter(w.filters))
+          .map((w) => ({ id: 'all-' + w.id, type: 'count', title: '', size: 'small', filters: w.filters })),
+      ].slice(0, MAX_WIDGETS);
+      const [main, more] = await Promise.all([
+        widgets.length
+          ? api<{ items: WidgetResult[] }>('/dashboard/query', 'POST', { widgets }, s)
+          : Promise.resolve({ items: [] as WidgetResult[] }),
+        api<{ items: WidgetResult[] }>('/dashboard/query', 'POST', { widgets: extra }, s).catch((e) => {
+          if (e?.name === 'AbortError') throw e;
+          return undefined;
+        }),
+      ]);
+      const count = (id: string) => more?.items?.find((r) => r.id === id && !r.error)?.count;
+      return {
+        key: queryKey,
+        items: main.items ?? [],
+        total: count(TOTAL),
+        all: Object.fromEntries(widgets.map((w) => [w.id, ownFilter(w.filters) ? count('all-' + w.id) : count(TOTAL)])),
+      };
+    },
+    [content, preferences.shelfLifeMonths],
   );
-  useDirty(!!draft && JSON.stringify(draft) !== JSON.stringify(layout.data));
-  const edit = () => {
-    if (layout.data) setDraft(structuredClone(layout.data));
+  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(layout.data);
+  useDirty(dirty);
+  const late = useLate((layout.loading && !layout.data) || (query.loading && !query.data));
+
+  const startEdit = () => {
+    if (!layout.data) return;
+    setDraft(structuredClone(layout.data));
+    focusLater(['.overview__hint']);
   };
-  const move = (from: number, to: number) => {
-    if (!draft || to < 0 || to >= draft.widgets.length) return;
-    const next = [...draft.widgets];
-    const [w] = next.splice(from, 1);
-    next.splice(to, 0, w);
-    setDraft({ ...draft, widgets: next });
+  const stopEdit = () => {
+    setDraft(undefined);
+    setDiscard(false);
+    a.setError(undefined);
+    focusLater(['[data-customize]']);
   };
-  return (
-    <>
-      <PageHeader title="Dashboard">
-        {canEdit && (
+  const setWidgets = (next: Widget[]) => draft && setDraft({ ...draft, widgets: next });
+  const announce = (text: string) => setSaid(text);
+  const reorder = (from: number, to: number) => {
+    if (!draft || to < 0 || to >= draft.widgets.length || from === to) return;
+    const w = draft.widgets[from];
+    setWidgets(move(draft.widgets, from, to));
+    announce(`„${titleOf(w)}“ an Position ${to + 1} von ${draft.widgets.length}`);
+  };
+  const remove = (w: Widget) => {
+    if (!draft) return;
+    const next = neighbour(draft.widgets, [w.id]);
+    setWidgets(draft.widgets.filter((x) => x.id !== w.id));
+    announce(`„${titleOf(w)}“ entfernt`);
+    focusLater([next && `[data-widget-menu="${CSS.escape(next)}"]`, '.widget-add']);
+  };
+  const save = () =>
+    void a.run(async () => {
+      const saved = await api<Layout>('/dashboard', 'PUT', draft);
+      layout.setData(saved);
+      setDraft(undefined);
+      toast('Übersicht gespeichert');
+      focusLater(['[data-customize]']);
+    });
+  const open: Open = (liquid, list) => setDetail({ liquid, list });
+  const go = (url: string) => navigate(url);
+  const results = query.data;
+  // Until the query for exactly these widgets has answered, a widget without a result is
+  // loading, not empty: the query starts in an effect, one render after the layout arrives.
+  const pending = query.loading || results?.key !== queryKey;
+  const empty = results?.total === 0 && !draft;
+  const loadError = layout.error || (query.error && !results ? query.error : undefined);
+
+  const frame = (w: Widget, i: number) => {
+    const result = results?.items.find((r) => r.id === w.id);
+    const field = fields.find((f) => f.id === w.fieldId);
+    const stat = isStat(w.type);
+    const title = titleOf(w);
+    const subtitle = widgetSubtitle(w, result, field);
+    return (
+      <WidgetFrame
+        key={w.id}
+        widget={w}
+        editing={!!draft}
+        index={i}
+        count={widgets.length}
+        onMove={(to) => reorder(i, to)}
+        onDrop={(from) => reorder(from, i)}
+        onEdit={() => setEditing(w)}
+        onRemove={() => remove(w)}
+      >
+        {stat ? (
+          <StatWidget
+            w={w}
+            result={result}
+            field={field}
+            all={results?.all[w.id]}
+            loading={pending}
+            late={late}
+            go={go}
+          />
+        ) : (
           <>
-            <Button disabled={!layout.data} onClick={draft ? () => setCancelConfirm(true) : edit}>
-              {!draft && <Icon name="sliders" />}
-              {draft ? 'Abbrechen' : 'Dashboard anpassen'}
-            </Button>
-            {draft ? (
-              <Button
-                variant="primary"
-                disabled={a.busy}
-                onClick={() =>
-                  void a.run(async () => {
-                    const saved = await api<Layout>('/dashboard', 'PUT', draft);
-                    layout.setData(saved);
-                    setDraft(undefined);
-                    toast('Dashboard gespeichert');
-                  })
-                }
-              >
-                Speichern
-              </Button>
-            ) : (
-              <Button variant="primary" onClick={() => setNewLiquid(true)}>
-                <Icon name="plus" />
-                Liquid hinzufügen
-              </Button>
-            )}
+            <header className="widget__head">
+              <div className="widget__heading">
+                <h2 className="widget__title" id={'wt-' + w.id}>
+                  {title}
+                </h2>
+                {subtitle && <p className="widget__subtitle">{subtitle}</p>}
+              </div>
+              <WidgetLink w={w} field={field} go={go} />
+            </header>
+            <div className="widget__body">
+              {result ? (
+                <WidgetBody w={w} result={result} field={field} tags={tags.data} onOpen={open} go={go} />
+              ) : pending ? (
+                late && <WidgetSkeleton />
+              ) : (
+                <p className="widget__none">Keine Daten für dieses Widget.</p>
+              )}
+            </div>
           </>
         )}
-      </PageHeader>
-      <ErrorMessage error={a.error || layout.error || query.error} />
-      {layout.error && <Button onClick={layout.reload}>Erneut versuchen</Button>}
+      </WidgetFrame>
+    );
+  };
+
+  return (
+    <div className="overview">
+      <PageHeader
+        title="Übersicht"
+        actions={
+          canEdit &&
+          (draft ? (
+            <>
+              <span className="muted num hide-phone">
+                {draft.widgets.length} von {MAX_WIDGETS} Widgets
+              </span>
+              <Button onClick={() => (dirty ? setDiscard(true) : stopEdit())}>Abbrechen</Button>
+              <Button variant="primary" loading={a.busy} disabled={a.busy} onClick={save}>
+                Speichern
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" icon="sliders" disabled={!layout.data} onClick={startEdit} data-customize="">
+                Anpassen
+              </Button>
+              {!empty && (
+                <Button variant="primary" icon="plus" className="hide-compact" onClick={() => setAdding(true)}>
+                  Liquid hinzufügen
+                </Button>
+              )}
+            </>
+          ))
+        }
+      />
       {draft && (
-        <div className="dashboard-edit-bar">
-          <Button
-            variant="primary"
-            disabled={draft.widgets.length >= 30}
-            onClick={() => setWidgetEdit({})}
+        <p className="overview__hint" tabIndex={-1}>
+          <Icon name="info" size="sm" />
+          <span>
+            <span className="overview__hint-fine">Widgets ziehen, um sie zu ordnen. </span>
+            <span className="overview__hint-coarse">Widgets über ihr Menü ordnen. </span>
+            Änderungen gelten erst nach „Speichern“.
+          </span>
+        </p>
+      )}
+      {draft && <ErrorMessage error={a.error} />}
+      {draft && (
+        <p className="visually-hidden" role="status">
+          {said}
+        </p>
+      )}
+      {loadError ? (
+        <div className="panel">
+          <Empty
+            title="Übersicht konnte nicht geladen werden"
+            icon="error"
+            actions={
+              <Button icon="refresh" onClick={() => (layout.error ? layout.reload() : query.reload())}>
+                Erneut versuchen
+              </Button>
+            }
           >
-            <Icon name="plus" />
-            Widget hinzufügen
-          </Button>
-          <span className="muted">{draft.widgets.length} / 30 Widgets</span>
+            {loadError instanceof APIError
+              ? `${loadError.message.replace(/\.$/, '')}. Später erneut versuchen.`
+              : 'Der Server antwortet nicht. Verbindung prüfen und erneut versuchen.'}
+          </Empty>
+        </div>
+      ) : !layout.data ? (
+        <div className="widgets" aria-busy="true">
+          <p className="visually-hidden" role="status">
+            Übersicht wird geladen
+          </p>
+          {late && (
+            <>
+              <div className="stat-band" style={{ '--stats': 4 } as CSSProperties} aria-hidden="true">
+                {[0, 1, 2, 3].map((k) => (
+                  <div className="stat" key={k}>
+                    <Skeleton h={12} w="50%" />
+                    <Skeleton h={30} w={56} className="overview__value-skeleton" />
+                  </div>
+                ))}
+              </div>
+              {['wide', 'medium'].map((size) => (
+                <div key={size} className={`widget widget--${size} widget--loading`} aria-hidden="true">
+                  <div className="widget__body">
+                    <WidgetSkeleton />
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      ) : empty ? (
+        <div className="panel">
+          <Empty
+            title={canEdit ? 'Willkommen bei Puffolio' : 'Noch keine Liquids'}
+            icon="collection"
+            actions={
+              canEdit && (
+                <>
+                  <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
+                    Erstes Liquid hinzufügen
+                  </Button>
+                  <Button icon="fields" onClick={() => navigate('/settings?section=fields')}>
+                    Felder ansehen
+                  </Button>
+                </>
+              )
+            }
+          >
+            {canEdit
+              ? 'Die Übersicht füllt sich, sobald die Sammlung Liquids enthält. Die Starter-Felder sind schon eingerichtet.'
+              : 'Sobald Liquids angelegt sind, erscheinen hier Kennzahlen und Listen.'}
+          </Empty>
+        </div>
+      ) : !widgets.length && !draft ? (
+        <div className="panel">
+          <Empty
+            title="Noch keine Widgets"
+            icon="overview"
+            actions={
+              canEdit && (
+                <Button
+                  icon="plus"
+                  onClick={() => {
+                    startEdit();
+                    setEditing('new');
+                  }}
+                >
+                  Widget hinzufügen
+                </Button>
+              )
+            }
+          >
+            {canEdit
+              ? 'Kennzahlen, Listen und Diagramme lassen sich unter „Anpassen“ hinzufügen.'
+              : 'Hier erscheinen Kennzahlen und Listen, sobald die Übersicht eingerichtet ist.'}
+          </Empty>
+        </div>
+      ) : (
+        <div
+          className={'widgets ' + (draft ? 'widgets--editing' : '')}
+          aria-busy={pending || undefined}
+        >
+          {!!query.error && results && (
+            <div className="widgets__notice">
+              <ErrorMessage error={query.error} />
+              <Button size="sm" icon="refresh" onClick={query.reload}>
+                Erneut versuchen
+              </Button>
+            </div>
+          )}
+          {/* One flat keyed list, so a widget that moves keeps its element (and focus). */}
+          {bands(widgets, !!draft).flatMap((group) =>
+            group.band ? (
+              <section
+                key={'band-' + group.items[0].w.id}
+                className={'stat-band ' + (group.items.length === 1 ? 'stat-band--single' : '')}
+                style={{ '--stats': group.items.length } as CSSProperties}
+                aria-label="Kennzahlen"
+              >
+                {group.items.map(({ w }) => (
+                  <StatWidget
+                    key={w.id}
+                    w={w}
+                    result={results?.items.find((r) => r.id === w.id)}
+                    field={fields.find((f) => f.id === w.fieldId)}
+                    all={results?.all[w.id]}
+                    loading={pending}
+                    late={late}
+                    go={go}
+                  />
+                ))}
+              </section>
+            ) : (
+              group.items.map(({ w, i }) => frame(w, i))
+            ),
+          )}
+          {draft && (
+            <button
+              type="button"
+              className="widget-add"
+              disabled={draft.widgets.length >= MAX_WIDGETS}
+              onClick={() => setEditing('new')}
+            >
+              <Icon name="plus" />
+              Widget hinzufügen
+              {draft.widgets.length >= MAX_WIDGETS && (
+                <span className="widget-add__note">Höchstens {MAX_WIDGETS} Widgets</span>
+              )}
+            </button>
+          )}
         </div>
       )}
-      {layout.loading && !layout.data && <p role="status">Laden…</p>}
-      {!layout.loading && !widgets.length && (
-        <Empty
-          action={canEdit && !draft ? <Button onClick={edit}>Widget hinzufügen</Button> : undefined}
-        >
-          Noch keine Widgets.
-        </Empty>
-      )}
-      <div className="dashboard-grid">
-        {widgets.map((w, i) => {
-          const result = query.data?.items.find((r) => r.id === w.id);
-          const field = fields.find((f) => f.id === w.fieldId);
-          const title = w.title || titles[w.type];
-          const isStat = ['count', 'favorites', 'sum', 'average', 'expired'].includes(w.type);
-          const dragProps = draft
-            ? {
-                draggable: true,
-                onDragStart: () => setDrag(i),
-                onDragOver: (e: React.DragEvent) => e.preventDefault(),
-                onDrop: (e: React.DragEvent) => {
-                  e.preventDefault();
-                  if (drag !== undefined) move(drag, i);
-                  setDrag(undefined);
-                },
-              }
-            : {};
-          return (
-            <div
-              key={w.id}
-              className={'widget-slot widget-' + w.size + (draft ? ' editing' : '')}
-              {...dragProps}
-            >
-              <Panel
-                className={
-                  'widget ' +
-                  (isStat ? 'stat-card' : '') +
-                  (w.type === 'donut' ? ' widget-fill' : '') +
-                  (draft ? ' editing' : '')
-                }
-                title={title}
-                subtitle={
-                  w.type === 'low' && w.threshold
-                    ? `Unter ${formatNumber(w.threshold)}${field?.config.unit ? ' ' + field.config.unit : ''}`
-                    : undefined
-                }
-                actions={
-                  isStat ? (
-                    <span className="stat-icon" aria-hidden="true">
-                      <Icon name={statIcons[w.type] || 'box'} />
-                    </span>
-                  ) : w.type === 'low' && result?.count ? (
-                    <span className="count-badge">{result.count}</span>
-                  ) : undefined
-                }
-              >
-                {query.loading && !result ? (
-                  <p role="status">Laden…</p>
-                ) : result?.error ? (
-                  <p className="field-error">{result.error}</p>
-                ) : !result ? (
-                  <p className="muted">Keine Daten.</p>
-                ) : isStat ? (
-                  <StatBody widget={w} result={result} field={field} />
-                ) : w.type === 'donut' ? (
-                  result.segments?.some((x) => x.count) ? (
-                    <DonutChart
-                      title={title}
-                      segments={result.segments.filter((x) => x.count)}
-                      totalLabel={field?.type === 'tags' ? 'Zuordnungen' : 'Liquids'}
-                      onSelect={
-                        field?.type === 'tags'
-                          ? (segment) => openTag(navigate, w.fieldId, segment.id)
-                          : undefined
-                      }
-                    />
-                  ) : (
-                    <p className="muted">Keine Daten.</p>
-                  )
-                ) : w.type === 'ratings' ? (
-                  result.count ? (
-                    <ColumnChart
-                      title={title}
-                      segments={result.segments || []}
-                      showValues
-                      describe={(x) =>
-                        `${x.label} ${x.label === '1' ? 'Stern' : 'Sterne'}: ${x.count}`
-                      }
-                    />
-                  ) : (
-                    <p className="muted">Keine Daten.</p>
-                  )
-                ) : w.type === 'timeline' ? (
-                  result.count ? (
-                    <ColumnChart
-                      title={title}
-                      segments={result.segments || []}
-                      labelEvery={3}
-                      describe={(x) => `${x.label}: ${x.count}`}
-                    />
-                  ) : (
-                    <p className="muted">Keine Daten in den letzten 12 Monaten.</p>
-                  )
-                ) : w.type === 'shelfStatus' ? (
-                  result.count ? (
-                    <ShelfStatusChart title={title} segments={result.segments || []} />
-                  ) : (
-                    <p className="muted">Keine Daten.</p>
-                  )
-                ) : w.type === 'tags' ? (
-                  result.tags?.length ? (
-                    <TagBars result={result} fieldId={w.fieldId} />
-                  ) : (
-                    <p className="muted">Keine Daten.</p>
-                  )
-                ) : result.items?.length ? (
-                  w.type === 'recent' ? (
-                    <RecentGrid items={result.items} tags={tags.data} onOpen={setDetail} />
-                  ) : (
-                    <RowList
-                      widget={w}
-                      items={result.items}
-                      field={field}
-                      tags={tags.data}
-                      onOpen={setDetail}
-                    />
-                  )
-                ) : (
-                  <p className="muted">Keine Daten.</p>
-                )}
-                {draft && (
-                  <div className="widget-edit-actions">
-                    <IconButton
-                      label={`${title} nach oben`}
-                      icon="up"
-                      disabled={i === 0}
-                      onClick={() => move(i, i - 1)}
-                    />
-                    <IconButton
-                      label={`${title} nach unten`}
-                      icon="down"
-                      disabled={i === widgets.length - 1}
-                      onClick={() => move(i, i + 1)}
-                    />
-                    <IconButton
-                      label={`${title} bearbeiten`}
-                      icon="edit"
-                      onClick={() => setWidgetEdit({ widget: w, index: i })}
-                    />
-                    <IconButton
-                      label={`${title} entfernen`}
-                      icon="trash"
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          widgets: draft.widgets.filter((x) => x.id !== w.id),
-                        })
-                      }
-                    />
-                  </div>
-                )}
-              </Panel>
-            </div>
-          );
-        })}
-      </div>
-      {widgetEdit && (
+      {editing && (
         <WidgetEditor
-          widget={widgetEdit.widget}
-          onClose={() => setWidgetEdit(undefined)}
-          onAccept={(w) => {
-            if (!draft) return;
-            setDraft({
-              ...draft,
-              widgets:
-                widgetEdit.index === undefined
-                  ? [...draft.widgets, w]
-                  : draft.widgets.map((x, i) => (i === widgetEdit.index ? w : x)),
-            });
-            setWidgetEdit(undefined);
+          widget={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(undefined)}
+          onApply={(w) => {
+            setDraft((d) =>
+              d
+                ? {
+                    ...d,
+                    widgets: editing === 'new' ? [...d.widgets, w] : d.widgets.map((x) => (x.id === w.id ? w : x)),
+                  }
+                : d,
+            );
+            announce(editing === 'new' ? `„${titleOf(w)}“ hinzugefügt` : `„${titleOf(w)}“ geändert`);
+            setEditing(undefined);
           }}
         />
       )}
-      {cancelConfirm && (
+      {discard && (
         <Confirm
-          title="Dashboard-Entwurf verwerfen?"
-          onCancel={() => setCancelConfirm(false)}
-          onConfirm={() => {
-            setDraft(undefined);
-            setCancelConfirm(false);
-          }}
+          title="Änderungen an der Übersicht verwerfen?"
+          action="Verwerfen"
+          danger
+          onCancel={() => setDiscard(false)}
+          onConfirm={stopEdit}
         >
-          <p>Die gespeicherte Anordnung bleibt erhalten.</p>
+          Die Übersicht bleibt, wie sie vorher war.
         </Confirm>
-      )}
-      {newLiquid && (
-        <LiquidEditor
-          onClose={() => setNewLiquid(false)}
-          onSaved={() => {
-            setNewLiquid(false);
-            query.reload();
-            toast('Gespeichert');
-          }}
-        />
-      )}
-      {editLiquid && (
-        <LiquidEditor
-          {...editLiquid}
-          onClose={() => {
-            setEditLiquid(undefined);
-            query.reload();
-          }}
-          onSaved={() => {
-            setEditLiquid(undefined);
-            query.reload();
-            toast('Gespeichert');
-          }}
-        />
       )}
       {detail && (
         <LiquidDetail
-          liquid={detail}
+          key={detail.liquid.id}
+          liquid={detail.liquid}
           tags={tags.data || []}
+          siblings={detail.list}
+          onNavigate={(liquid) => setDetail({ liquid, list: detail.list })}
+          returnFocus={openSel(detail.liquid.id)}
           onClose={() => setDetail(undefined)}
           onEdit={() => {
-            setEditLiquid({ liquid: detail });
+            setEditLiquid({ liquid: detail.liquid });
             setDetail(undefined);
           }}
           onDuplicate={() => {
-            setEditLiquid({ liquid: detail, duplicate: true });
+            setEditLiquid({ liquid: detail.liquid, duplicate: true });
             setDetail(undefined);
           }}
           onChange={query.reload}
+          onTrashed={(l) =>
+            toast({
+              message: `„${l.name}“ im Papierkorb`,
+              action: {
+                label: 'Rückgängig',
+                run: () =>
+                  void a.run(async () => {
+                    await api('/liquids/' + l.id + '/restore', 'POST', { version: l.version });
+                    query.reload();
+                    focusLater([openSel(l.id)]);
+                  }),
+              },
+            })
+          }
         />
       )}
-    </>
+      {(adding || editLiquid) && (
+        <LiquidEditor
+          {...editLiquid}
+          onClose={() => {
+            setAdding(false);
+            setEditLiquid(undefined);
+          }}
+          onSaved={(l) => {
+            toast(adding || editLiquid?.duplicate ? `„${l.name}“ angelegt` : 'Änderungen gespeichert');
+            setAdding(false);
+            setEditLiquid(undefined);
+            query.reload();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+let dragFrom = -1;
+
+/** One widget; in the customise mode with a floating toolbar to drag and a menu to order. */
+function WidgetFrame({
+  widget: w,
+  editing,
+  index,
+  count,
+  onMove,
+  onDrop,
+  onEdit,
+  onRemove,
+  children,
+}: {
+  widget: Widget;
+  editing: boolean;
+  index: number;
+  count: number;
+  onMove: (to: number) => void;
+  onDrop: (from: number) => void;
+  onEdit: () => void;
+  onRemove: () => void;
+  children: ReactNode;
+}) {
+  const stat = isStat(w.type);
+  const title = titleOf(w);
+  const [over, setOver] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  const drag = editing
+    ? {
+        draggable: true,
+        onDragStart: (e: DragEvent) => {
+          dragFrom = index;
+          setDragging(true);
+          e.dataTransfer.effectAllowed = 'move';
+          // Firefox starts a drag only with data.
+          e.dataTransfer.setData('text/plain', w.id);
+        },
+        onDragEnd: () => {
+          dragFrom = -1;
+          setDragging(false);
+        },
+        onDragOver: (e: DragEvent) => {
+          if (dragFrom < 0) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (!over && dragFrom !== index) setOver(true);
+        },
+        onDragLeave: (e: DragEvent) => {
+          if (!ref.current?.contains(e.relatedTarget as Node)) setOver(false);
+        },
+        onDrop: (e: DragEvent) => {
+          e.preventDefault();
+          setOver(false);
+          if (dragFrom >= 0) onDrop(dragFrom);
+          dragFrom = -1;
+        },
+      }
+    : {};
+  return (
+    <section
+      ref={ref}
+      className={[
+        'widget',
+        'widget--' + w.size,
+        stat && 'widget--stat',
+        dragging && 'widget--dragging',
+        over && 'widget--over',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-label={stat ? title : undefined}
+      aria-labelledby={stat ? undefined : 'wt-' + w.id}
+      {...drag}
+    >
+      {editing && (
+        <div className="widget__edit">
+          <span className="drag-handle" aria-hidden="true" data-tip="Ziehen zum Ordnen">
+            <Icon name="grip" size="sm" />
+          </span>
+          <Menu
+            label={`${title} anpassen`}
+            items={[
+              { label: 'Bearbeiten', icon: 'edit', onSelect: onEdit },
+              { label: 'Nach vorne', icon: 'chevronLeft', disabled: index === 0, onSelect: () => onMove(index - 1) },
+              {
+                label: 'Nach hinten',
+                icon: 'chevronRight',
+                disabled: index === count - 1,
+                onSelect: () => onMove(index + 1),
+              },
+              { separator: true, label: '' },
+              { label: 'Entfernen', icon: 'trash', danger: true, onSelect: onRemove },
+            ]}
+            trigger={(p) => (
+              <button
+                {...p}
+                type="button"
+                className="btn btn--ghost btn--icon btn--sm"
+                aria-label={`${title} anpassen`}
+                data-tip={`${title} anpassen`}
+                data-widget-menu={w.id}
+              >
+                <Icon name="more" size="sm" />
+              </button>
+            )}
+          />
+        </div>
+      )}
+      {children}
+    </section>
   );
 }

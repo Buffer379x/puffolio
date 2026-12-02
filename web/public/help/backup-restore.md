@@ -2,7 +2,7 @@
 
 ## Eigene Sammlung
 
-Unter Einstellungen → Daten lässt sich die persönliche Sammlung als
+Unter Einstellungen → Export und Import lässt sich die persönliche Sammlung als
 Puffolio-ZIP exportieren. Sie enthält Felddefinitionen, Werte, Tags und deren
 Palettenfarben, bereinigte Bildmaster und Ausschnitte sowie gespeicherte
 Ansichten, Dashboard und eigene Darstellungspräferenzen. Zugangsdaten und
@@ -39,7 +39,7 @@ Sammlungsexport ist keine vollständige Instanzsicherung.
 
 ## Instanzsicherung
 
-Der Administrator lädt unter Einstellungen → Daten nach erneuter
+Der Administrator lädt unter Einstellungen → Sicherung nach erneuter
 Passwortbestätigung eine vollständige Instanzsicherung herunter. Sie enthält
 Datenbank, Konto und Medien. Das Manifest enthält Versionen und
 Prüfsummen. Die Sicherung ist vertraulich und nicht verschlüsselt.
@@ -67,7 +67,7 @@ sudo chmod 700 recovery recovery/restored
 docker run --rm --user 99:100 --read-only --cap-drop ALL \
   --security-opt no-new-privileges \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m \
-  -v "$PWD/recovery:/restore" ghcr.io/buffer379x/puffolio:0.4.1 \
+  -v "$PWD/recovery:/restore" ghcr.io/buffer379x/puffolio:1.0.0 \
   restore --from /restore/puffolio-backup.zip --data-dir /restore/restored
 ```
 

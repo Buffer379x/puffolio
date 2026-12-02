@@ -77,11 +77,9 @@ it('creates distinct dashboard widgets when LAN HTTP has no randomUUID', async (
     return new Response('{"version":1,"widgets":[]}');
   });
   mount(<DashboardPage />);
-  await screen.findByRole('button', { name: 'Dashboard anpassen' });
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Dashboard anpassen' })).toBeEnabled(),
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Dashboard anpassen' }));
+  await screen.findByRole('button', { name: 'Anpassen' });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Anpassen' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Anpassen' }));
   for (let i = 0; i < 2; i++) {
     fireEvent.click(screen.getByRole('button', { name: 'Widget hinzufügen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
@@ -101,17 +99,18 @@ it('adds and saves select options when randomUUID is unavailable', async () => {
   });
   mount(<FieldsSettings />);
   fireEvent.click(screen.getByRole('button', { name: 'Feld hinzufügen' }));
-  fireEvent.change(screen.getByLabelText('Feldname'), {
+  const dialog = screen.getByRole('dialog', { name: 'Feld hinzufügen' });
+  fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
     target: { value: 'Geschmack' },
   });
-  fireEvent.change(screen.getByLabelText('Feldtyp'), {
+  fireEvent.change(within(dialog).getByRole('combobox', { name: 'Typ' }), {
     target: { value: 'select' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Option hinzufügen' }));
   fireEvent.change(screen.getByLabelText('Option 1'), {
     target: { value: 'Frucht' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Feld anlegen' }));
   await waitFor(() => expect(saved?.config.options[0].label).toBe('Frucht'));
   expect(saved.config.options[0].id).toMatch(
     /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/,
@@ -149,7 +148,7 @@ it.each([
     mount(<DashboardPage />, [numberField]);
     const text = await screen.findByText(expected, { exact: true });
     expect(text).toBeVisible();
-    const widget = text.closest('.widget')!;
+    const widget = text.closest('.stat')!;
     if (count === 0)
       expect(within(widget as HTMLElement).queryByText('ml')).not.toBeInTheDocument();
     else expect(within(widget as HTMLElement).getByText('ml')).toBeVisible();
@@ -195,7 +194,11 @@ it('summarizes nested filters and removes one condition without flattening AND/O
       { fieldId: 'favorite', operator: 'eq', value: true },
     ],
   });
-  expect(screen.getByRole('button', { name: 'Filter zurücksetzen' })).toBeVisible();
+  expect(
+    within(screen.getByRole('group', { name: 'Schnellfilter' })).getByRole('button', {
+      name: 'Alles zurücksetzen',
+    }),
+  ).toBeVisible();
 });
 it('exports only selected liquid IDs from the selection bar', async () => {
   let selection: any;
@@ -243,7 +246,11 @@ it('exports only selected liquid IDs from the selection bar', async () => {
   mount(<LiquidsPage query="?view=list" />);
   await screen.findByRole('button', { name: 'Eins' });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Eins auswählen' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Auswahl exportieren' }));
+  fireEvent.click(
+    within(screen.getByRole('region', { name: 'Auswahl' })).getByRole('button', {
+      name: 'Exportieren',
+    }),
+  );
   await waitFor(() => expect(selection).toEqual({ ids: ['one'] }));
 });
 
@@ -282,12 +289,12 @@ it.each(
     expect(requested).toEqual(filters);
     expect(route).toBe('');
     expect(screen.getByRole('button', { name: 'Ungültigen Feldfilter entfernen' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Filter (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Filter, 1 aktiv' }));
     const dialog = screen.getByRole('dialog', { name: 'Filter' });
     expect(
       within(dialog).getByText('Ungültiger Feldfilter. Bitte entfernen und neu anlegen.'),
     ).toBeVisible();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Schließen' }));
     expect(route).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Ungültigen Feldfilter entfernen' }));
     expect(new URLSearchParams(route.split('?')[1]).has('filters')).toBe(false);

@@ -3,13 +3,14 @@ import { api, setCSRF, APIError } from './api';
 import type { Me } from './types';
 import { DataProvider, VISITOR } from './state';
 import { AppShell } from './AppShell';
-import { AuthScreen } from '../features/auth/AuthScreen';
+import { AuthFrame, AuthScreen } from '../features/auth/AuthScreen';
 import { LiquidsPage } from '../features/liquids/LiquidsPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { ToolsPage } from '../features/tools/ToolsPage';
 import { NicotineCalculator } from '../features/tools/NicotineCalculator';
 import { Dialog, Button, ErrorMessage } from '../components/ui';
+import { Empty } from '../ui/display';
 export function App() {
   const [me, setMe] = useState<Me>();
   const [mode, setMode] = useState<'setup' | 'login'>('login');
@@ -36,7 +37,14 @@ export function App() {
             }
           } catch (e) {
             if (!(e instanceof APIError) || e.status !== 401) throw e;
-            if (active) setMe(VISITOR);
+            if (active) {
+              setMe(VISITOR);
+              // Visitors start in the collection; "Übersicht" stays one click away.
+              if (location.pathname === '/') {
+                history.replaceState(null, '', '/liquids' + location.search);
+                setRoute('/liquids' + location.search);
+              }
+            }
           }
       } catch (e) {
         if (active) setError(e);
@@ -79,42 +87,60 @@ export function App() {
     setRoute(url);
     if (changesPage) setTimeout(() => document.getElementById('main')?.focus(), 0);
   };
+  /** Resolves false when the user keeps unsaved changes instead. */
   const logout = async () => {
     const event = new Event('puffolio-before-navigate', { cancelable: true });
     if (
       !window.dispatchEvent(event) &&
       !window.confirm('Ungespeicherte Änderungen verwerfen und abmelden?')
     )
-      return;
+      return false;
     await api('/auth/logout', 'POST');
     setCSRF('');
     setMe(VISITOR);
     setExpired(false);
     setMode('login');
-    history.replaceState(null, '', '/dashboard');
-    setRoute('/dashboard');
+    history.replaceState(null, '', '/liquids');
+    setRoute('/liquids');
+    return true;
   };
-  const login = (next: Me) => {
+  /** `target` comes from the setup's next steps; otherwise the admin's start page. */
+  const login = (next: Me, target?: string) => {
     setCSRF(next.csrfToken);
     setMe(next);
     setMode('login');
-    if (!expired && !routeRef.current.startsWith('/settings')) {
-      history.replaceState(null, '', '/dashboard');
-      setRoute('/dashboard');
+    if (target || (!expired && !routeRef.current.startsWith('/settings'))) {
+      history.replaceState(null, '', target || '/dashboard');
+      setRoute(target || '/dashboard');
     }
     setExpired(false);
   };
+  /** Leaving the expired-session dialog without signing in drops the draft, as it says. */
+  const continueAsVisitor = () => {
+    setCSRF('');
+    setExpired(false);
+    setMe(VISITOR);
+    history.replaceState(null, '', '/liquids');
+    setRoute('/liquids');
+  };
   if (loading)
     return (
-      <div className="auth-page">
-        <p role="status">Laden…</p>
-      </div>
+      <main className="auth auth--loading" id="main" tabIndex={-1}>
+        <span className="spinner" aria-hidden="true" />
+        <p role="status">Puffolio wird geladen…</p>
+      </main>
     );
   if (error)
     return (
-      <div className="auth-page">
+      <AuthFrame>
+        <h1 className="auth__title label-type">Puffolio ist nicht erreichbar</h1>
         <ErrorMessage error={error} />
+        <p className="auth__text">
+          Läuft der Container? Die Verbindung wird beim erneuten Versuch neu aufgebaut.
+        </p>
         <Button
+          variant="primary"
+          className="auth__submit"
           onClick={() => {
             setError(undefined);
             setLoading(true);
@@ -123,13 +149,13 @@ export function App() {
         >
           Erneut versuchen
         </Button>
-      </div>
+      </AuthFrame>
     );
   if (mode === 'setup' || !me) return <AuthScreen mode="setup" onSuccess={login} />;
   const [path, search = ''] = route.split('?');
   const signedIn = me.user.role !== 'visitor';
   if (!signedIn && (path === '/login' || path === '/settings'))
-    return <AuthScreen mode="login" onSuccess={login} onBack={() => navigate('/dashboard')} />;
+    return <AuthScreen mode="login" onSuccess={login} onBack={() => navigate('/liquids')} />;
   return (
     <>
       <DataProvider key={me.user.id} me={me} setMe={setMe} logout={logout} navigate={navigate}>
@@ -145,19 +171,53 @@ export function App() {
           ) : path === '/dashboard' || path === '/' || path === '/login' ? (
             <DashboardPage />
           ) : (
-            <>
-              <h1>Seite nicht gefunden</h1>
-              <Button onClick={() => navigate('/dashboard')}>Dashboard öffnen</Button>
-            </>
+            <NotFound
+              start={signedIn ? '/dashboard' : '/liquids'}
+              onGo={(url) => navigate(url)}
+            />
           )}
         </AppShell>
       </DataProvider>
       {expired && signedIn && (
-        <Dialog title="Sitzung abgelaufen" onClose={() => {}} width="compact">
-          <p>Erneut anmelden, um den Entwurf fortzusetzen.</p>
+        <Dialog
+          title="Sitzung abgelaufen"
+          kind="confirm"
+          onClose={() => {}}
+          footerStart={
+            <Button variant="text" onClick={continueAsVisitor}>
+              Als Besucher weiter
+            </Button>
+          }
+        >
+          <p className="session-lead">
+            Erneut anmelden, um den Entwurf fortzusetzen. Als Besucher weiter verwirft ungespeicherte
+            Änderungen.
+          </p>
           <AuthScreen mode="login" onSuccess={login} embedded />
         </Dialog>
       )}
     </>
+  );
+}
+
+function NotFound({ start, onGo }: { start: string; onGo: (url: string) => void }) {
+  return (
+    <div className="not-found">
+      <h1 className="page-header__title label-type" tabIndex={-1}>
+        Seite nicht gefunden
+      </h1>
+      <Empty title="Diese Adresse gibt es in Puffolio nicht." icon="search">
+        Vielleicht ist der Link veraltet. Die Sammlung und die Übersicht sind über die Navigation
+        erreichbar.
+      </Empty>
+      <div className="not-found__actions">
+        <Button variant="primary" onClick={() => onGo(start)}>
+          {start === '/liquids' ? 'Zur Sammlung' : 'Zur Übersicht'}
+        </Button>
+        <Button onClick={() => onGo(start === '/liquids' ? '/dashboard' : '/liquids')}>
+          {start === '/liquids' ? 'Zur Übersicht' : 'Zur Sammlung'}
+        </Button>
+      </div>
+    </div>
   );
 }

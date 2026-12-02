@@ -1,3 +1,4 @@
+// Runs before first paint so the page never flashes the wrong theme.
 (function () {
   try {
     var theme = localStorage.getItem('puffolio-theme') || 'system';
@@ -9,6 +10,8 @@
           : 'light'
         : theme;
   } catch (_) {
-    document.documentElement.dataset.theme = 'light';
+    document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';
   }
 })();

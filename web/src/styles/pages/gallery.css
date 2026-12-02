@@ -1,0 +1,194 @@
+/* Component gallery (/dev/galerie, development server only): layout only.
+   Imported by src/dev/Gallery.tsx, so it never reaches the shipped CSS. */
+.gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10);
+}
+.gallery > .page-header {
+  margin-bottom: 0;
+}
+.g-toc {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  gap: var(--space-1);
+  margin: 0 calc(-1 * var(--page-pad));
+  padding: var(--space-2) var(--page-pad);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--bg) 94%, transparent);
+  backdrop-filter: blur(8px);
+  scrollbar-width: none;
+}
+.g-toc a {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+.g-toc a:hover {
+  background: var(--surface-hover);
+}
+.g-sec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  scroll-margin-top: 64px;
+}
+.g-sec__head {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.g-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.g-row__label {
+  padding-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.g-row__items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+@media (max-width: 719px) {
+  .g-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+}
+.g-full {
+  width: 100%;
+}
+.g-gap {
+  margin-top: var(--space-5);
+}
+.g-pad {
+  padding: var(--space-5);
+}
+.g-auto {
+  grid-column: auto;
+}
+.g-brand {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+.g-brand__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.g-brand__tile img {
+  width: auto;
+}
+.g-brand__tile--light {
+  background: var(--brand-bg-light);
+}
+.g-brand__tile--dark {
+  background: var(--brand-bg-dark);
+}
+.g-brand__sizes {
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.g-swatch {
+  display: grid;
+  gap: 2px;
+  width: 132px;
+  font-size: var(--text-xs);
+}
+.g-swatch__chip {
+  height: 44px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.g-swatch__name {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.g-swatch__hex {
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+.g-type {
+  display: grid;
+  gap: var(--space-3);
+}
+.g-type__display {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-2xl);
+}
+.g-type__name {
+  font-size: var(--text-lg);
+}
+.g-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--space-2);
+}
+.g-icon {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-2);
+  font-size: var(--text-2xs);
+}
+.g-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-5);
+}
+.g-wide {
+  grid-column: 1 / -1;
+}
+.g-meters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 720px;
+}
+@media (max-width: 599px) {
+  .g-meters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.g-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.g-type__section {
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  font-weight: var(--weight-semibold);
+}
+.g-focus {
+  box-shadow: var(--focus-ring);
+}

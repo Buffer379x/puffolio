@@ -3,13 +3,19 @@ type App = Parameters<typeof goto>[0];
 const tagField = async (app: App) => (await fields(app)).find((f: { type: string }) => f.type === 'tags');
 const makeTag = async (app: App, fid: string, name: string) =>
   await app.write(`/fields/${fid}/tags`, 'POST', { name, paletteId: 'teal' });
+/** The tag section; below 900 px its title is the page heading instead of a second level. */
+const openTags = async (app: App) => {
+  await app.page.goto(app.url + '/settings?section=tags');
+  await expect(app.page.getByRole('heading', { name: 'Tags', exact: true })).toBeVisible();
+};
+const tagNames = (app: App) => app.page.locator('.tag-row .tag-row__name');
 const openWarning = async (app: App, name: string) => {
-  await goto(app, '/settings?section=tags');
+  await openTags(app);
   await app.page.getByRole('button', { name: `${name} löschen`, exact: true }).click();
   return app.page.getByRole('dialog', { name: `Tag „${name}“ löschen?`, exact: true });
 };
 const confirm = (dialog: ReturnType<App['page']['getByRole']>) =>
-  dialog.getByRole('button', { name: 'Bestätigen', exact: true }).click();
+  dialog.getByRole('button', { name: 'Tag löschen', exact: true }).click();
 
 test('deleting a used tag warns with the numbers and removes it everywhere', async ({ app }) => {
   const field = await tagField(app);
@@ -29,7 +35,7 @@ test('deleting a used tag warns with the numbers and removes it everywhere', asy
 
   await warning.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await expect(warning).not.toBeVisible();
-  await expect(app.page.locator('.setting-line .tag')).toHaveText(['Minze']);
+  await expect(tagNames(app)).toHaveText(['Minze']);
 
   // By keyboard, because Safari does not focus a clicked button.
   const trash = app.page.getByRole('button', { name: 'Minze löschen', exact: true });
@@ -43,13 +49,18 @@ test('deleting a used tag warns with the numbers and removes it everywhere', asy
   await app.page.keyboard.press('Enter');
   await confirm(warning);
   await expect(warning).not.toBeVisible();
-  await expect(app.page.locator('.setting-line .tag')).toHaveCount(0);
-  await expect(app.page.getByRole('button', { name: 'Tag hinzufügen', exact: true })).toBeFocused();
+  await expect(tagNames(app)).toHaveCount(0);
+  // No tag is left to take the focus: it goes to "Tag anlegen" in the head of the list.
+  await expect(
+    app.page.locator('.panel__actions').getByRole('button', { name: 'Tag anlegen', exact: true }),
+  ).toBeFocused();
 
   await app.page.goto(app.url + '/liquids?view=grid');
-  await expect(app.page.locator('.item-card')).toHaveCount(2);
-  await expect(app.page.locator('.item-card .tag')).toHaveCount(0);
-  await expect(app.page.locator('.filter-chips')).not.toContainText('Minze');
+  await expect(app.page.locator('main .liquid-card')).toHaveCount(2);
+  await expect(app.page.locator('main .liquid-card .tag')).toHaveCount(0);
+  await expect(app.page.getByRole('group', { name: 'Schnellfilter', exact: true })).not.toContainText(
+    'Minze',
+  );
 });
 test('an unused tag gets the warning too', async ({ app }) => {
   const field = await tagField(app);
@@ -59,7 +70,7 @@ test('an unused tag gets the warning too', async ({ app }) => {
   await expect(warning).toContainText('Das lässt sich nicht rückgängig machen.');
   await expect(warning.getByRole('button', { name: /exportieren/ })).toHaveCount(0);
   await confirm(warning);
-  await expect(app.page.locator('.setting-line .tag')).toHaveCount(0);
+  await expect(tagNames(app)).toHaveCount(0);
 });
 test('one liquid reads in the singular', async ({ app }) => {
   const field = await tagField(app);
@@ -98,7 +109,7 @@ test('the warning names required field, default value, widgets and views when th
     `„${field.label}“ ist ein Pflichtfeld: 1 Liquid hätte danach keinen Tag mehr. Die Pflicht gilt dann nur noch für neu angelegte Liquids.`,
   );
   await expect(warning).toContainText('Der Tag ist Standardwert dieses Felds.');
-  await expect(warning).toContainText('1 Dashboard-Widget filtert nach diesem Tag.');
+  await expect(warning).toContainText('1 Widget der Übersicht filtert nach diesem Tag.');
   await expect(warning).toContainText('2 gespeicherte Ansichten filtern nach diesem Tag.');
 });
 test('a required field is not mentioned while every liquid keeps a tag', async ({ app }) => {
@@ -133,12 +144,12 @@ test('a tag changed elsewhere asks to look again and can then be deleted', async
   await confirm(warning);
   await expect(warning.locator('.error, [role="alert"]').first()).toBeVisible();
   await warning.getByRole('button', { name: 'Abbrechen', exact: true }).click();
-  await expect(app.page.locator('.setting-line .tag')).toHaveText(['Neu']);
+  await expect(tagNames(app)).toHaveText(['Neu']);
   await app.page.getByRole('button', { name: 'Neu löschen', exact: true }).click();
   const again = app.page.getByRole('dialog', { name: 'Tag „Neu“ löschen?', exact: true });
   await expect(again.locator('.error, [role="alert"]')).toHaveCount(0);
   await confirm(again);
-  await expect(app.page.locator('.setting-line .tag')).toHaveCount(0);
+  await expect(tagNames(app)).toHaveCount(0);
 });
 for (const width of [1280, 360])
   test(`a tag name of 100 characters stays inside the warning at ${width} px`, async ({ app }) => {
@@ -146,19 +157,19 @@ for (const width of [1280, 360])
     const field = await tagField(app);
     const name = 'Waldmeister'.repeat(9) + 'x';
     await makeTag(app, field.id, name);
-    await goto(app, '/settings?section=tags');
-    const line = app.page.locator('.setting-line');
+    await openTags(app);
+    const line = app.page.locator('.tag-row');
     expect(await app.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    await expect(line.getByRole('button', { name: 'Bearbeiten', exact: true })).toBeInViewport();
+    await expect(line.getByRole('button', { name: `${name} bearbeiten`, exact: true })).toBeInViewport();
     await line.getByRole('button', { name: `${name} löschen`, exact: true }).click();
     const warning = app.page.getByRole('dialog');
     await expect(warning).toBeVisible();
     const overflow = await warning.evaluate((node) => {
-      const content = node.querySelector('.dialog-content')!;
+      const content = node.querySelector('.dialog__body')!;
       return content.scrollWidth - content.clientWidth;
     });
     expect(overflow).toBeLessThanOrEqual(0);
-    await expect(warning.getByRole('button', { name: 'Bestätigen', exact: true })).toBeInViewport();
+    await expect(warning.getByRole('button', { name: 'Tag löschen', exact: true })).toBeInViewport();
   });
 test('a link with a deleted tag shows the liquids and does not trap the back button', async ({
   app,
@@ -177,7 +188,7 @@ test('a link with a deleted tag shows the liquids and does not trap the back but
     JSON.stringify({ fieldId: field.id, operator: 'any', value: [gone.id] }),
   );
   await app.page.goto(app.url + `/liquids?view=grid&filters=${filter}`);
-  await expect(app.page.locator('.item-card')).toHaveCount(2);
+  await expect(app.page.locator('main .liquid-card')).toHaveCount(2);
   await expect(app.page).not.toHaveURL(/filters=/);
   await expect(app.page.getByText('Gelöschter Tag aus dem Filter entfernt')).toBeVisible();
 
@@ -185,9 +196,9 @@ test('a link with a deleted tag shows the liquids and does not trap the back but
     JSON.stringify({ fieldId: field.id, operator: 'any', value: [tag.id, gone.id] }),
   );
   await app.page.goto(app.url + `/liquids?view=grid&filters=${mixed}`);
-  await expect(app.page.locator('.item-card')).toHaveCount(1);
-  await expect(app.page.locator('.item-card')).toContainText('Eins');
+  await expect(app.page.locator('main .liquid-card')).toHaveCount(1);
+  await expect(app.page.locator('main .liquid-card')).toContainText('Eins');
   await app.page.goBack();
-  await expect(app.page.locator('.item-card')).toHaveCount(2);
+  await expect(app.page.locator('main .liquid-card')).toHaveCount(2);
   await expect(app.page).not.toHaveURL(/filters=/);
 });

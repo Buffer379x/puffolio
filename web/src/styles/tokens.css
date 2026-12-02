@@ -1,36 +1,50 @@
+/*
+ * Puffolio design tokens, art direction "Feinschliff" (chosen 2026-12-02).
+ * Today's identity, systematised: lime on green-black, olive on paper, sidebar shell.
+ * The single source for color, type, spacing, size, radius, elevation, motion and layering.
+ * Components use semantic tokens only. Hex values appear in this file and nowhere else
+ * (docs/DESIGN_SYSTEM.md); the tag palette lives in components/PalettePicker.tsx.
+ * No web font: the interface uses the platform's UI font, the wordmark is outlined.
+ */
+
 :root {
-  color-scheme: dark;
-  --bg: #111411;
-  --surface: #1a1e19;
-  --surface-2: #222720;
-  --surface-3: #2c3327;
-  --text: #f2f4ea;
-  --muted: #a8b19f;
-  --faint: #899481;
-  --line: #30372b;
-  --control-line: #68745f;
-  --accent: #c5f16b;
-  --accent-text: #18210e;
-  --accent-soft: #28331d;
-  --accent-label: #c5f16b;
-  --warning: #e4bb7a;
-  --danger: #f0a097;
-  --sidebar: #151814;
-  --focus: var(--accent);
-  --series-1: #6f9f26;
-  --series-2: #4f86d6;
-  --series-3: #cc7a30;
-  --series-4: #a67de0;
-  --series-5: #229789;
-  --series-6: #dc5f58;
-  --shadow: 0 24px 80px #0006;
-  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-md: 16px;
-  --text-title-mobile: 24px;
-  --text-title: 28px;
-  --text-number: 32px;
+  /* ---------- Typography ---------- */
+  /* The platform's UI font, named per platform. No system-ui keyword: it picks CJK fonts on
+     some locales and Linux setups. Arial last so Linux without these falls back to a Latin face. */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', Ubuntu, Cantarell, 'Helvetica Neue', Arial, sans-serif;
+  /* Width and word spacing of liquid names and titles: the platform font's normal cut. */
+  --font-label-stretch: 100%;
+  --label-word-spacing: 0;
+  --label-weight: 600; /* names, titles, figures: semibold, bold is too loud in platform fonts */
+  /* Type scale in rem: identical at the default 16 px, and it follows a larger browser font. */
+  --text-2xs: 0.6875rem; /* axis labels, tab bar, keys */
+  --text-xs: 0.75rem;
+  --leading-xs: 1rem;
+  --text-sm: 0.8125rem;
+  --leading-sm: 1.125rem;
+  --text-md: 0.875rem;
+  --leading-md: 1.25rem;
+  --text-lg: 1rem;
+  --leading-lg: 1.5rem;
+  --text-xl: 1.25rem;
+  --leading-xl: 1.625rem;
+  --text-2xl: 1.5rem;
+  --leading-2xl: 1.875rem;
+  --text-3xl: 1.875rem;
+  --leading-3xl: 2.25rem;
+  --text-stat: 1.75rem; /* KPI figures */
+  --leading-stat: 2.125rem;
+  --text-display: 2.25rem; /* the calculator's two answers */
+  --leading-display: 2.625rem;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700; /* standard weights: platform fonts are often static */
+  --tracking-tight: -0.006em;
+  --tracking-title: -0.01em;
+
+  /* ---------- Spacing (4 px grid) ---------- */
+  --space-0: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -41,40 +55,213 @@
   --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
-  --control-height: 44px;
-  --radius-control: 8px;
-  --radius-panel: 16px;
-  --radius-dialog: 16px;
-  --sidebar-width: 232px;
-  --topbar-height: 64px;
-  --content-max: 1360px;
+  --space-20: 80px;
+
+  /* ---------- Sizes ---------- */
+  --control-sm: 28px;
+  --control-md: 36px;
+  --control-lg: 44px;
+  --icon-sm: 16px;
+  --icon-md: 18px;
+  --icon-lg: 20px;
+  --topbar-height: 56px;
+  --tabbar-height: 60px;
+  --content-max: 1480px;
+  --content-narrow: 880px;
   --page-pad: var(--space-8);
-  --sticky-top: var(--space-4);
-  --layout-gap: var(--space-6);
+  --card-min: 180px;
+  --drawer-width: 520px;
+
+  /* ---------- Radius: grows with the size of the surface ---------- */
+  --radius-xs: 4px; /* tags, badges, checkboxes */
+  --radius-sm: 6px; /* small controls */
+  --radius-md: 8px; /* controls, inputs */
+  --radius-lg: 10px; /* cards, panels */
+  --radius-xl: 14px; /* dialogs, drawers */
+  --radius-full: 999px; /* avatars, switches, pills */
+
+  /* ---------- Layers ---------- */
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-dropdown: 30;
+  /* Dialogs, toasts and tooltips use the browser's top layer (<dialog>, popover), not z-index. */
+
+  /* ---------- Motion ---------- */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---------- Brand (theme independent; logo, icons, gallery, placeholder bottles) ---------- */
+  --brand-lime: #c5f16b; /* droplet on dark */
+  --brand-leaf: #5e8c1e; /* droplet on light, 4:1 on white */
+  --brand-ink: #20261d;
+  --brand-paper: #f2f4ea;
+  --brand-bg-light: #f4f5ef;
+  --brand-bg-dark: #111411;
+  --brand-white: #ffffff;
 }
+
+/* ================= Light: olive on paper ================= */
+:root,
 :root[data-theme='light'] {
   color-scheme: light;
   --bg: #f4f5ef;
-  --surface: #fff;
+  --bg-bar: #fafbf6;
+  --surface: #ffffff;
   --surface-2: #ecefe5;
   --surface-3: #e1e7d6;
+  --surface-hover: #eef1e8;
+  --surface-inset: #f8f9f4;
+  --stage: #eceee6; /* behind product photos */
+  --border: #dbe1d2;
+  --border-subtle: #e6eadf;
+  --border-strong: #c3cbb7;
+  --control-border: #7a876f; /* inputs: 3:1 against surface */
   --text: #20261d;
-  --muted: #5e6858;
-  --faint: #626e5b;
-  --line: #dbe1d2;
-  --control-line: #7e8b73;
+  --text-2: #3c4537;
+  --text-muted: #5e6858;
+  --text-disabled: #9aa392;
+  --text-on-accent: #ffffff;
+  --text-on-strong: #ffffff;
+
   --accent: #3f6419;
-  --accent-text: #fff;
+  --accent-hover: #355514;
+  --accent-active: #2c4710;
+  --accent-text: #355b12; /* links, active nav on light */
   --accent-soft: #e6efda;
-  --accent-label: #355b12;
-  --warning: #835916;
-  --danger: #a53a31;
-  --sidebar: #fafbf6;
-  --shadow: 0 24px 80px #20301022;
-  --series-1: #5e8c1e;
-  --series-2: #3f78c9;
-  --series-3: #c9742a;
-  --series-4: #8a5cc4;
-  --series-5: #1e9486;
-  --series-6: #c9504a;
+  --accent-soft-hover: #dbe7cb;
+  --accent-soft-border: #b6cc98;
+  --focus: #3f6419;
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus);
+
+  --success: #17784a;
+  --success-soft: #e2f4ea;
+  --warning: #965a00;
+  --warning-soft: #fcf0d9;
+  --danger: #c0322b;
+  --danger-hover: #a72a24;
+  --danger-soft: #fde8e6;
+  --info: #1d6b98;
+  --info-soft: #e1f0f8;
+  --neutral-soft: #eef1e8;
+
+  /* User tag colors are pastels: tint the chip, deepen the dot so it reads on white. */
+  --tag-tint: 30%;
+  --tag-dot: 72%;
+  --tag-bar: 56%; /* tag-colored chart bars: deepened to 3:1 on white */
+  --rating: #b37a12;
+  --rating-empty: #c7cdbd;
+  --favorite: #d23a6c;
+
+  /* Remaining shelf life, four steps shared by meters, chips and the overview chart.
+     "Good" is a cool emerald, so it never reads as the olive/lime accent. */
+  --shelf-good: #1f9466;
+  --shelf-fair: #b4810c;
+  --shelf-low: #db6a2a;
+  --shelf-expired: #c0322b;
+  --shelf-track: #e1e7d6;
+
+  /* Categorical chart series (validated: dataviz validate_palette.js, light, #ffffff). */
+  --series-1: #3552e6;
+  --series-2: #ef7a2d;
+  --series-3: #10a58a;
+  --series-4: #e3a300;
+  --series-5: #e0609c;
+  --series-6: #7a5ae0;
+  --chart-single: #5e8c1e; /* one-series charts: the brand leaf, 4:1 on white */
+  --chart-grid: #e6eadf;
+  --chart-axis: #c3cbb7;
+
+  --scrim: rgb(24 30 20 / 0.42);
+  --shadow-popover: 0 1px 2px rgb(32 38 29 / 0.06), 0 8px 24px rgb(32 38 29 / 0.12);
+  --shadow-dialog: 0 2px 6px rgb(32 38 29 / 0.08), 0 24px 64px rgb(32 38 29 / 0.2);
+  --shadow-card-hover: 0 1px 2px rgb(32 38 29 / 0.05), 0 6px 18px rgb(32 38 29 / 0.08);
+}
+
+/* ================= Dark: lime on green-black, today's default ================= */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111411;
+  --bg-bar: #151814;
+  --surface: #1a1e19;
+  --surface-2: #222720;
+  --surface-3: #2c3327;
+  --surface-hover: #242a22;
+  --surface-inset: #161a15;
+  --stage: #20251e;
+  --border: #30372b;
+  --border-subtle: #262c23;
+  --border-strong: #3d4637;
+  --control-border: #68745f; /* 3:1 against surface */
+  --text: #f2f4ea;
+  --text-2: #d2d8c8;
+  --text-muted: #a8b19f;
+  --text-disabled: #646d5c;
+  --text-on-accent: #18210e;
+  --text-on-strong: #111411;
+
+  --accent: #c5f16b;
+  --accent-hover: #d2f58a;
+  --accent-active: #b4e04f;
+  --accent-text: #c5f16b;
+  --accent-soft: #28331d;
+  --accent-soft-hover: #2f3c22;
+  --accent-soft-border: #4b6130;
+  --focus: #c5f16b;
+
+  --success: #5cc98d;
+  --success-soft: #12311f;
+  --warning: #eeb054;
+  --warning-soft: #352712;
+  --danger: #ff8a80;
+  --danger-hover: #ff9e95;
+  --danger-soft: #3a1a1f;
+  --info: #6fc1ec;
+  --info-soft: #11304a;
+  --neutral-soft: #242a22;
+
+  --tag-tint: 15%;
+  --tag-dot: 100%;
+  --tag-bar: 100%;
+  --rating: #f0bf4c;
+  --rating-empty: #454e3f;
+  --favorite: #ff7fa6;
+
+  --shelf-good: #46c08e;
+  --shelf-fair: #e3b03c;
+  --shelf-low: #f08a4b;
+  --shelf-expired: #ff7a70;
+  --shelf-track: #2c3327;
+
+  /* Categorical chart series (validated: dark band, surface #1a1e19). */
+  --series-1: #6f84f5;
+  --series-2: #e2793a;
+  --series-3: #1fae93;
+  --series-4: #c69222;
+  --series-5: #df6a9f;
+  --series-6: #9078ea;
+  --chart-single: #9fcd4f; /* one-series charts: lime, toned below the button accent */
+  --chart-grid: #2c3327;
+  --chart-axis: #3d4637;
+
+  --scrim: rgb(6 8 5 / 0.62);
+  --shadow-popover: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
+  --shadow-dialog: 0 2px 8px rgb(0 0 0 / 0.35), 0 28px 72px rgb(0 0 0 / 0.55);
+  --shadow-card-hover: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 22px rgb(0 0 0 / 0.35);
+}
+
+/* Touch devices get 44 px targets; mouse users get the compact controls. */
+/* Touch: every target is at least 44 px, compact ones 40 px with 8 px between them. */
+@media (pointer: coarse) {
+  :root {
+    --control-sm: 40px;
+    --control-md: 44px;
+  }
+}
+@media (max-width: 899px) {
+  :root {
+    --page-pad: var(--space-4);
+  }
 }

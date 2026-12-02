@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Liquid } from '../app/types';
 import { liquidColor } from './LiquidImage';
-import { legacyPaletteIds, palette, paletteColor, PalettePicker } from './PalettePicker';
+import { legacyPaletteIds, palette, paletteColor } from './PalettePicker';
+import { PaletteGrid } from '../ui/display';
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -113,13 +114,14 @@ describe('bottle colour of a liquid without tag and colour field', () => {
     expect(liquidColor({ name, values: {} } as unknown as Liquid, undefined)).toBe(color);
   });
 });
-describe('PalettePicker keyboard', () => {
+// The tag dialog picks colours with PaletteGrid from src/ui.
+describe('PaletteGrid keyboard', () => {
   const press = (from: string, key: string, mobile = false) => {
     vi.stubGlobal('matchMedia', () => ({ matches: mobile }));
     const onChange = vi.fn();
-    const view = render(<PalettePicker value={from} onChange={onChange} />);
+    const view = render(<PaletteGrid value={from} onChange={onChange} />);
     const name = palette.find(([id]) => id === from)![1];
-    fireEvent.keyDown(screen.getByRole('button', { name }), { key });
+    fireEvent.keyDown(screen.getByRole('radio', { name }), { key });
     view.unmount();
     return onChange.mock.calls[0][0] as string;
   };
@@ -142,8 +144,8 @@ describe('PalettePicker keyboard', () => {
   });
   it('moves the focus along', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    render(<PalettePicker value="red" onChange={vi.fn()} />);
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Rot' }), { key: 'ArrowLeft' });
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: palette[last][1] }));
+    render(<PaletteGrid value="red" onChange={vi.fn()} />);
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Rot' }), { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: palette[last][1] }));
   });
 });

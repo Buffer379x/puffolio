@@ -1,0 +1,371 @@
+
+/* ================= Overview ================= */
+.overview {
+  container: overview / inline-size;
+}
+.overview__hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+/*
+ * 12 columns with the widths 3 / 4 / 8. Rows wrap like a grid, and a row that is not full
+ * grows its widgets in proportion, so every row fills the width (as in 0.4.1) and the
+ * widgets of a row are equally high.
+ */
+.widgets {
+  --gap: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  align-items: stretch;
+}
+.widget,
+.widget-add {
+  --span: 4;
+  flex: var(--span) 1
+    calc((100% - 11 * var(--gap)) / 12 * var(--span) + (var(--span) - 1) * var(--gap) - 0.5px);
+}
+.widget {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.widget--small {
+  --span: 3;
+}
+.widget--wide {
+  --span: 8;
+}
+.widgets > .stat-band,
+.widgets__notice {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.widgets__notice {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.widget--stat {
+  padding: var(--space-4) var(--space-5);
+}
+.stat-band {
+  display: grid;
+  grid-template-columns: repeat(var(--stats), minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.stat-band > .stat {
+  padding: var(--space-4) var(--space-5);
+  border-left: 1px solid var(--border-subtle);
+}
+.stat-band > .stat:first-child {
+  border-left: 0;
+}
+@media (max-width: 899px) {
+  .stat-band {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat-band > .stat {
+    padding: var(--space-3) var(--space-4);
+  }
+  .stat-band > .stat:nth-child(odd) {
+    border-left: 0;
+  }
+  .stat-band > .stat:nth-child(n + 3) {
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+.stat--alert .stat__value {
+  color: var(--danger);
+}
+.widget__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-2) var(--space-5);
+}
+.widget__title {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--label-weight);
+  font-stretch: var(--font-label-stretch);
+  letter-spacing: var(--tracking-title);
+  word-spacing: var(--label-word-spacing);
+}
+.widget__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.widget__link:hover {
+  color: var(--accent-text);
+}
+.widget__body {
+  padding: var(--space-2) var(--space-5) var(--space-5);
+  min-width: 0;
+}
+.widget__none {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.widgets--editing .widget {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+.widget {
+  position: relative;
+}
+.widget__edit {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+.widgets--editing .widget__link {
+  visibility: hidden;
+}
+/* Room for the floating toolbar; a notice below it may use the full width. */
+.widgets--editing .widget__head {
+  padding-right: 76px;
+}
+.widgets--editing .stat > .stat__label,
+.widgets--editing .stat > .stat__value {
+  margin-right: 60px;
+}
+.widgets--editing .stat > .widget__problem {
+  margin-top: var(--space-6);
+}
+@media (pointer: coarse) {
+  .widgets--editing .stat > .widget__problem {
+    margin-top: var(--space-8);
+  }
+}
+.widgets--editing .widget {
+  cursor: grab;
+}
+.widget-add {
+  flex-grow: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 120px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+.widget-add:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+/* One column below 880 px of content (not viewport): the icon rail at 1024 px keeps two. */
+@container overview (max-width: 879px) {
+  .widget,
+  .widget--wide,
+  .widget-add {
+    --span: 12;
+  }
+  .widget--small {
+    --span: 6;
+  }
+}
+@media (max-width: 899px) {
+  .widgets {
+    --gap: var(--space-3);
+  }
+  .widget--stat {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+/* shelf of recently added */
+/* Five bottles across a wide widget, fewer where the widget is narrower. */
+.shelf-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(96px, (100% - 4 * var(--space-3)) / 5), 1fr));
+  gap: var(--space-3);
+}
+.shelf-item {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.shelf-item__open {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.shelf-item__open .liquid-image {
+  margin-bottom: var(--space-1);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+.shelf-item__open:hover .liquid-image {
+  transform: translateY(-2px);
+}
+.shelf-item__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-md);
+}
+.shelf-item__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+@media (max-width: 599px) {
+  .shelf-row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 112px;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--space-5));
+    padding: 0 var(--space-5) var(--space-1);
+    scrollbar-width: none;
+  }
+}
+/* compact lists in widgets */
+.wlist {
+  display: grid;
+}
+.wrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.wrow:last-child {
+  border-bottom: 0;
+}
+.wrow__main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.wrow__main:hover .wrow__name {
+  color: var(--accent-text);
+}
+.wrow__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+}
+.wrow__sub {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.wrow__end {
+  flex: none;
+  text-align: right;
+}
+.wrow__date {
+  display: grid;
+  font-size: var(--text-sm);
+}
+
+
+/* ---------------- Overview additions to the preview's rules ---------------- */
+/* A lone key figure keeps the whole band, also where bands have two columns. */
+.overview .stat-band--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.overview__hint > .icon {
+  flex: none;
+}
+.overview__hint-coarse {
+  display: none;
+}
+@media (pointer: coarse) {
+  .overview__hint-fine {
+    display: none;
+  }
+  .overview__hint-coarse {
+    display: inline;
+  }
+}
+.widget__heading {
+  min-width: 0;
+}
+.widget__subtitle {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.widget__problem {
+  margin-top: var(--space-1);
+}
+.widget--loading {
+  min-height: 220px;
+}
+.overview__value-skeleton {
+  margin: var(--space-1) 0;
+}
+.widget--dragging {
+  opacity: 0.5;
+}
+.widgets--editing .widget--over {
+  border-style: solid;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+.widget-add:disabled {
+  border-color: var(--border);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+.widget-add__note {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  text-align: center;
+}
+.widget-editor__count {
+  width: 96px;
+}
+.widget-editor__range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+

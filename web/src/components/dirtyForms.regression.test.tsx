@@ -52,33 +52,43 @@ const cases = [
       />
     ),
     open: async () => {},
-    edit: () =>
-      fireEvent.change(screen.getByLabelText('Tagname'), { target: { value: 'Entwurf' } }),
-    draft: () => expect(screen.getByLabelText('Tagname')).toHaveValue('Entwurf'),
+    edit: () => fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Entwurf' } }),
+    draft: () => expect(screen.getByLabelText('Name')).toHaveValue('Entwurf'),
+    discard: 'Verwerfen',
   },
   {
+    discard: 'Verwerfen',
     name: 'widget',
     title: 'Widget bearbeiten',
     component: () => <DashboardPage />,
     open: async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Dashboard anpassen' }));
-      fireEvent.click(screen.getByRole('button', { name: /bearbeiten$/ }));
+      const customize = await screen.findByRole('button', { name: 'Anpassen' });
+      await waitFor(() => expect(customize).toBeEnabled());
+      fireEvent.click(customize);
+      fireEvent.click(screen.getByRole('button', { name: 'Anzahl anpassen' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }));
     },
-    edit: () =>
-      fireEvent.change(screen.getByLabelText('Widgettitel'), { target: { value: 'Entwurf' } }),
-    draft: () => expect(screen.getByLabelText('Widgettitel')).toHaveValue('Entwurf'),
+    edit: () => fireEvent.change(screen.getByLabelText(/^Titel/), { target: { value: 'Entwurf' } }),
+    draft: () => expect(screen.getByLabelText(/^Titel/)).toHaveValue('Entwurf'),
   },
   {
+    discard: 'Verwerfen',
     name: 'view',
-    title: 'Ansicht',
+    title: 'Felder auf den Kacheln',
     component: () => <LiquidsPage query="?view=grid" />,
-    open: async () => fireEvent.click(await screen.findByRole('button', { name: 'Ansicht' })),
-    edit: () => fireEvent.click(screen.getByLabelText('Bilder anzeigen')),
-    draft: () => expect(screen.getByLabelText('Bilder anzeigen')).not.toBeChecked(),
+    open: async () => {
+      // An empty collection has no toolbar; the display menu appears with the first liquid.
+      await screen.findByRole('button', { name: 'Eins' });
+      fireEvent.click(screen.getByRole('button', { name: 'Anzeige' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Felder auf Kacheln wählen…' }));
+    },
+    edit: () => fireEvent.click(screen.getByLabelText('Notiz')),
+    draft: () => expect(screen.getByLabelText('Notiz')).not.toBeChecked(),
   },
   {
     name: 'field default',
-    title: 'Feld bearbeiten',
+    title: 'Feld „Notiz“',
+    discard: 'Verwerfen',
     component: () => <FieldsSettings />,
     open: async () =>
       fireEvent.click(await screen.findByRole('button', { name: 'Notiz bearbeiten' })),
@@ -99,7 +109,13 @@ it.each(cases)(
       else if (url.endsWith('/dashboard/query')) data = { items: [{ id: 'widget', count: 0 }] };
       else if (url.endsWith('/admin/users')) data = { items: [user] };
       else if (url.endsWith('/admin/system')) data = { version: 'test' };
-      else if (url.includes('/liquids?')) data = { items: [], total: 0, page: 1, pageSize: 24 };
+      else if (url.includes('/liquids?'))
+        data = {
+          items: [{ id: 'one', name: 'Eins', favorite: false, version: 1, values: {} }],
+          total: 1,
+          page: 1,
+          pageSize: 24,
+        };
       return new Response(JSON.stringify(data));
     });
     render(
@@ -134,7 +150,10 @@ it.each(cases)(
     c.draft();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Schließen' }));
     await screen.findByRole('dialog', { name: 'Änderungen verwerfen?' });
-    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
+    // The discard button names its action where the dialog has been redesigned.
+    fireEvent.click(
+      screen.getByRole('button', { name: ('discard' in c && c.discard) || 'Bestätigen' }),
+    );
     await waitFor(() =>
       expect(
         screen.queryByRole('dialog', { name: 'Änderungen verwerfen?' }),

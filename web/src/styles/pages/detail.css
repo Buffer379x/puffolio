@@ -1,0 +1,135 @@
+
+/* ================= Liquid detail ================= */
+.detail__title {
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+}
+@media (max-width: 599px) {
+  .detail__title {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+.detail__stepper {
+  display: inline-flex;
+  align-items: center;
+}
+.detail__pos {
+  min-width: 36px;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+.detail {
+  display: grid;
+  gap: var(--space-6);
+}
+.detail__hero {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.detail__summary {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+/* Touch stars are 44 px: the count moves below them when the column is narrow. */
+.detail__summary .rating-input {
+  flex-wrap: wrap;
+}
+.detail__maker {
+  color: var(--text-2);
+  font-size: var(--text-lg);
+}
+.detail__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.detail__badges:empty {
+  display: none;
+}
+.detail__quick {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.detail__quick-field {
+  display: grid;
+  gap: var(--space-1);
+}
+.detail__quick .btn {
+  justify-self: start;
+}
+.detail__section {
+  display: grid;
+  gap: var(--space-2);
+}
+.detail__label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.detail__notes {
+  white-space: pre-line;
+  max-width: 62ch;
+}
+.detail__meta {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.detail__image {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-md);
+  cursor: zoom-in;
+}
+.detail__image--drawn {
+  cursor: default;
+}
+/* Images switched off in "Anzeige": the summary takes the whole width. */
+.detail__hero--plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+.detail .facts .liquid-image--thumb {
+  width: 64px;
+  height: 64px;
+}
+@media (max-width: 599px) {
+  .detail__hero {
+    grid-template-columns: 1fr;
+  }
+  .detail__hero--drawn {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+  /* Beside the small bottle only the maker fits; rating and quick change take the full row. */
+  .detail__hero--drawn .detail__summary--edit {
+    display: contents;
+  }
+  .detail__hero--drawn .detail__summary--edit > * {
+    grid-column: 1 / -1;
+  }
+  .detail__hero--drawn .detail__summary--edit > .detail__maker {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .detail__hero--drawn .detail__image {
+    grid-row: 1;
+  }
+}
+.lightbox img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+

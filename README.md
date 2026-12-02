@@ -11,7 +11,7 @@ persistenten Datenverzeichnis. Kein zusätzlicher Datenbankserver.
 
 - Eigene Felder: Text, langer Text, Sternebewertung, Bild, Tags, Farbe, Datum,
   Zahl, Auswahl und Ja/Nein.
-- Konfigurierbares Dashboard, gemeinsame Listen-/Kachelseite, Suche, Filter
+- Konfigurierbare Übersicht, Sammlung als Liste oder Kacheln, Schnellsuche, Filter
   einschließlich Favoriten und editierbare Einträge.
 - Bilder mit manuellem quadratischem Ausschnitt, grauer Außenmaske und späterer
   Nachbearbeitung; Tagfarben aus einer wählbaren Palette.
@@ -21,19 +21,19 @@ persistenten Datenverzeichnis. Kein zusätzlicher Datenbankserver.
   überschreibbar, läuft ab Kaufdatum von Grün (voll) nach Rot (leer).
 - Heller, dunkler und Systemmodus; responsive Oberfläche mit gemeinsamen
   Gestaltungsregeln.
-- Tools-Seite mit Nikotinrechner: Endfüllmenge, Aroma, Shotvolumen und Shotstärke in mg/ml;
-  Ausgabe der Nikotinstärke und benötigten Base.
+- Nikotinrechner: Endfüllmenge, Aroma, Shotvolumen und Shotstärke in mg/ml; rechnet beim Tippen
+  die Nikotinstärke und die benötigte Base aus.
 - Sammlungsexport/-import und konsistente Instanzsicherung mit Offline-Restore.
 
 ## Ansicht
 
-| Liquids | Dashboard |
+| Sammlung | Übersicht |
 | --- | --- |
-| ![Liquids als Kacheln](docs/screenshots/liquids-kacheln.png) | ![Dashboard](docs/screenshots/dashboard.png) |
-| ![Liste, sortiert nach Haltbarkeit](docs/screenshots/liquids-liste.png) | ![Dashboard im hellen Modus](docs/screenshots/dashboard-hell.png) |
-| ![Einstellungen mit Feldmatrix und Haltbarkeit](docs/screenshots/einstellungen-felder.png) | ![Nikotinrechner](docs/screenshots/nikotinrechner.png) |
+| ![Sammlung als Kacheln](docs/screenshots/liquids-kacheln.png) | ![Übersicht](docs/screenshots/dashboard.png) |
+| ![Liste, sortiert nach Haltbarkeit](docs/screenshots/liquids-liste.png) | ![Übersicht im hellen Modus](docs/screenshots/dashboard-hell.png) |
+| ![Einstellungen mit Feldern und Kachelvorschau](docs/screenshots/einstellungen-felder.png) | ![Nikotinrechner](docs/screenshots/nikotinrechner.png) |
 
-<img src="docs/screenshots/mobil-liquids.png" alt="Liquids auf dem Smartphone" width="260"> <img src="docs/screenshots/mobil-dashboard.png" alt="Dashboard auf dem Smartphone" width="260">
+<img src="docs/screenshots/mobil-liquids.png" alt="Sammlung auf dem Smartphone" width="260"> <img src="docs/screenshots/mobil-dashboard.png" alt="Übersicht auf dem Smartphone" width="260">
 
 Die Bilder zeigen die echte App mit erfundenen Beispieldaten. Sie entstehen mit
 `pnpm --dir web screenshots`.
@@ -42,12 +42,12 @@ Die Bilder zeigen die echte App mit erfundenen Beispieldaten. Sie entstehen mit
 
 Die [GitHub Releases](https://github.com/Buffer379x/puffolio/releases) enthalten
 Installationsdateien. Das fertige Image liegt in GitHubs Container Registry:
-`ghcr.io/buffer379x/puffolio:0.4.1` für `linux/amd64` und `linux/arm64`.
+`ghcr.io/buffer379x/puffolio:1.0.0` für `linux/amd64` und `linux/arm64`.
 
 ```sh
 mkdir puffolio
 cd puffolio
-curl -fsSLO https://github.com/Buffer379x/puffolio/releases/download/v0.4.1/compose.yaml
+curl -fsSLO https://github.com/Buffer379x/puffolio/releases/download/v1.0.0/compose.yaml
 mkdir data
 sudo chown 99:100 data
 sudo chmod 700 data
@@ -64,7 +64,7 @@ Die Sammlung ist für alle lesbar, die die Adresse erreichen; ändern kann nur d
 angemeldete Administrator.
 
 Für Unraid das Releaseasset
-[puffolio.xml](https://github.com/Buffer379x/puffolio/releases/download/v0.4.1/puffolio.xml)
+[puffolio.xml](https://github.com/Buffer379x/puffolio/releases/download/v1.0.0/puffolio.xml)
 verwenden. Das Template setzt Benutzer99:100, schreibgeschütztes Root-Dateisystem
 und den persistenten Appdata-Pfad. Der Container führt kein `chown` beim Start
 als Root aus. Ein Test auf einem echten Unraid-Host wird gesondert ausgewiesen;
@@ -82,7 +82,7 @@ strengeres Laufzeitlimit bleibt erhalten. Details in der [Installation](docs/ins
 
 - [Sicherung, Wiederherstellung und Updates](docs/backup-restore.md)
 - [API-Vertrag](docs/api/openapi.yaml)
-- [Gestaltungsregeln](docs/design.md)
+- [Design-System](docs/DESIGN_SYSTEM.md)
 - [Release erstellen](docs/releasing.md)
 - [Sicherheit](SECURITY.md) und [Änderungen](CHANGELOG.md)
 

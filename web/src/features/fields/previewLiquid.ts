@@ -64,10 +64,13 @@ export function previewLiquid(
     tags,
   };
 }
-/** The card from top to bottom in words, for the list beside the preview. */
+/**
+ * The card from top to bottom in words, for the list beside the preview. Without a photo the
+ * card has no image slot and no colour band; it starts with the name.
+ */
 export function cardOrder(layout: CardLayout): string[] {
   return [
-    layout.stripped ? 'Farbstreifen' : 'Bild',
+    ...(layout.stripped ? [] : ['Bild']),
     'Name',
     ...layout.rows.flatMap((row) => {
       if (row.kind === 'shelf') return ['Haltbarkeit'];
