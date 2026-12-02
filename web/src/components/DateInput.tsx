@@ -24,6 +24,7 @@ export function DateInput({
     <input
       id={id}
       type="date"
+      className="input num"
       aria-label={label}
       aria-labelledby={labelledBy}
       aria-invalid={invalid}

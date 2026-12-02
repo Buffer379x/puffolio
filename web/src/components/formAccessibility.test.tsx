@@ -64,15 +64,12 @@ it.each(['rating', 'tags', 'image', 'color'] as const)(
       await userEvent.click(radio);
     }
     if (type === 'tags') {
-      await screen.findByRole('checkbox', { name: 'Testtag' });
-      expect(screen.getByRole('checkbox', { name: 'Testtag' })).toHaveAccessibleDescription(
-        'Eingabe prüfen',
-      );
+      const toggle = await screen.findByRole('button', { name: 'Testtag' });
+      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      expect(toggle).toHaveAccessibleDescription('Eingabe prüfen');
     }
     if (type === 'image')
-      expect(screen.getByLabelText('Prüffeld hochladen')).toHaveAccessibleDescription(
-        'Eingabe prüfen',
-      );
+      expect(screen.getByLabelText('Foto wählen')).toHaveAccessibleDescription('Eingabe prüfen');
     if (type === 'color') {
       expect(screen.getByRole('textbox', { name: 'Prüffeld' })).toHaveAccessibleDescription(
         'Eingabe prüfen',

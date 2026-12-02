@@ -52,9 +52,9 @@ const cases = [
       />
     ),
     open: async () => {},
-    edit: () =>
-      fireEvent.change(screen.getByLabelText('Tagname'), { target: { value: 'Entwurf' } }),
-    draft: () => expect(screen.getByLabelText('Tagname')).toHaveValue('Entwurf'),
+    edit: () => fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Entwurf' } }),
+    draft: () => expect(screen.getByLabelText('Name')).toHaveValue('Entwurf'),
+    discard: 'Verwerfen',
   },
   {
     name: 'widget',
@@ -67,6 +67,7 @@ const cases = [
     edit: () =>
       fireEvent.change(screen.getByLabelText('Widgettitel'), { target: { value: 'Entwurf' } }),
     draft: () => expect(screen.getByLabelText('Widgettitel')).toHaveValue('Entwurf'),
+    discard: 'Verwerfen',
   },
   {
     name: 'view',
@@ -75,6 +76,7 @@ const cases = [
     open: async () => fireEvent.click(await screen.findByRole('button', { name: 'Ansicht' })),
     edit: () => fireEvent.click(screen.getByLabelText('Bilder anzeigen')),
     draft: () => expect(screen.getByLabelText('Bilder anzeigen')).not.toBeChecked(),
+    discard: 'Verwerfen',
   },
   {
     name: 'field default',
@@ -134,7 +136,8 @@ it.each(cases)(
     c.draft();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Schließen' }));
     await screen.findByRole('dialog', { name: 'Änderungen verwerfen?' });
-    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
+    // The shared draft guard names its action ("Verwerfen"); the field dialog still has its own.
+    fireEvent.click(screen.getByRole('button', { name: c.discard ?? 'Bestätigen' }));
     await waitFor(() =>
       expect(
         screen.queryByRole('dialog', { name: 'Änderungen verwerfen?' }),

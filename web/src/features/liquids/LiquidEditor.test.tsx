@@ -65,11 +65,16 @@ it('preserves the edited draft on409 and submits only changed shown values', asy
       />
     </AppContext.Provider>,
   );
-  fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Entwurf' } });
+  const name = await screen.findByRole('textbox', { name: 'Name' });
+  fireEvent.change(name, { target: { value: 'Entwurf' } });
   fireEvent.change(screen.getByLabelText('Menge'), { target: { value: '2,5' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-  await screen.findByText('Geändert');
-  expect(screen.getByLabelText('Name')).toHaveValue('Entwurf');
+  fireEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
+  const notice = await screen.findByRole('alert');
+  expect(notice).toHaveTextContent('Nicht gespeichert');
+  expect(notice).toHaveTextContent('Deine Eingaben bleiben erhalten.');
+  expect(screen.getByRole('button', { name: 'Aktuellen Stand vergleichen' })).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Entwurf');
+  expect(screen.getByLabelText('Menge')).toHaveValue('2,5');
   expect(sent).toMatchObject({
     version: 3,
     name: 'Entwurf',

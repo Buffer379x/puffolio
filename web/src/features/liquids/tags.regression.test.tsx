@@ -71,18 +71,21 @@ it('invalidates every mounted tag catalogue after creating a pink tag in the edi
     </AppContext.Provider>,
   );
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Tag hinzufügen' })).toBeInTheDocument(),
+    expect(screen.getByRole('button', { name: 'Neuer Tag' })).toBeInTheDocument(),
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Tag hinzufügen' }));
-  fireEvent.change(screen.getByLabelText('Tagname'), { target: { value: 'Neuer Rosatag' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Rosa' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Neuer Tag' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Neuer Tag' }));
+  fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Neuer Rosatag' } });
+  fireEvent.click(dialog.getByRole('radio', { name: 'Rosa' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Tag anlegen' }));
   for (const label of ['Kachel', 'Detail']) {
     const consumer = within(screen.getByRole('region', { name: label }));
     await waitFor(() =>
       expect(consumer.queryByText('Tag nicht verfügbar')).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(consumer.getAllByText('Neuer Rosatag')).toHaveLength(2));
-    expect(consumer.getAllByText('Neuer Rosatag')[0]).toHaveStyle({ backgroundColor: '#D9B4D7' });
+    // The tag carries its palette colour (the dot and the tint are drawn from --tag).
+    const tag = consumer.getAllByText('Neuer Rosatag')[0].closest<HTMLElement>('.tag')!;
+    expect(tag.style.getPropertyValue('--tag')).toBe('#D9B4D7');
   }
 });
