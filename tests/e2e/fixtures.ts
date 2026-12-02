@@ -182,20 +182,45 @@ export async function addLiquid(
 }
 export async function goto(app: App, route: string) {
   await app.page.goto(app.url + route);
+  const heading = (name: string) => app.page.getByRole('heading', { name, exact: true });
   await expect(
-    app.page.getByRole('heading', {
-      name: route.startsWith('/liquids')
-        ? 'Sammlung'
-        : route.startsWith('/settings')
-          ? 'Einstellungen'
-          : route.startsWith('/tools/nicotine')
-            ? 'Nikotinrechner'
-            : route.startsWith('/tools')
-              ? 'Werkzeuge'
-              : 'Übersicht',
-      exact: true,
-    }),
+    route.startsWith('/liquids')
+      ? heading('Sammlung')
+      : route.startsWith('/settings')
+        ? // Below 900 px a section is a page of its own: its h1 is the section's name.
+          heading('Einstellungen').or(app.page.locator('h1.settings__title')).first()
+        : route.startsWith('/tools/nicotine')
+          ? heading('Nikotinrechner')
+          : route.startsWith('/tools')
+            ? heading('Werkzeuge')
+            : heading('Übersicht'),
   ).toBeVisible();
+}
+/** Below 720 px the collection has no table and no view buttons; rows and menus take over. */
+export const isPhone = (page: Page) => page.viewportSize()!.width < 720;
+/** Grid or list: the buttons "Kacheln"/"Liste", below 720 px the same choice in "Anzeige". */
+export async function switchView(page: Page, view: 'Kacheln' | 'Liste') {
+  if (!isPhone(page)) return page.getByRole('button', { name: view, exact: true }).click();
+  await page.getByRole('button', { name: 'Anzeige', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: view, exact: true }).click();
+}
+/**
+ * The form of a liquid shown as a card: from the card's "…" menu, on touch screens (which
+ * hide that menu) through the detail.
+ */
+export async function editLiquid(page: Page, name: string) {
+  if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)))
+    return liquidAction(page, name, 'Bearbeiten');
+  await page.getByRole('button', { name, exact: true }).click();
+  await page
+    .getByRole('dialog', { name, exact: true })
+    .getByRole('button', { name: 'Bearbeiten', exact: true })
+    .click();
+}
+/** One item of the "…" menu of a liquid's card or table row. */
+export async function liquidAction(page: Page, name: string, item: string) {
+  await page.getByRole('button', { name: 'Aktionen für ' + name, exact: true }).click();
+  await page.getByRole('menuitem', { name: item, exact: true }).click();
 }
 export function syntheticPNG() {
   const w = 160,
