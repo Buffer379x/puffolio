@@ -42,6 +42,8 @@ try {
       await page.getByLabel('Benutzername').fill(DEMO_LOGIN.username);
       await page.getByLabel('Passwort', { exact: true }).fill(DEMO_LOGIN.password);
       await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+      // The sign-in page has a main h1 of its own: wait until the app has left it.
+      await page.waitForURL((u) => !u.pathname.startsWith('/login'));
       await page.waitForSelector('main h1');
     }
     return { context, page };
