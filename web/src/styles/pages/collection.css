@@ -509,3 +509,39 @@ tr.is-consumed .cell-liquid__name,
     height: 40px;
   }
 }
+/* Card lines line up across a grid row, whatever the name length or the values: each line of
+   a card is one shared row of the grid (as in 0.4.1). Without subgrid, the tags sit at the
+   bottom of the card instead. */
+.collection .liquid-card__body > .liquid-card__tags {
+  margin-top: auto;
+}
+.collection .liquid-card__badge {
+  display: block;
+  margin-top: var(--space-1);
+}
+@supports (grid-template-rows: subgrid) {
+  .collection .liquid-grid .liquid-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: span var(--card-rows, 1);
+    grid-template-rows: subgrid;
+    row-gap: var(--space-2);
+    padding-bottom: var(--space-3);
+  }
+  .collection .liquid-grid .liquid-card__body {
+    display: contents;
+  }
+  .collection .liquid-grid .liquid-card__body > * {
+    min-width: 0;
+    margin-inline: var(--space-3);
+  }
+  .collection .liquid-grid .liquid-card__head {
+    margin-top: var(--space-1);
+  }
+  .collection .liquid-grid .liquid-card--bare .liquid-card__head {
+    margin-top: var(--space-3);
+  }
+  .collection .liquid-grid .liquid-card__body > .liquid-card__tags {
+    margin-top: 0;
+  }
+}

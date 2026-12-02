@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useApp } from '../../app/state';
 import type { Liquid, Tag } from '../../app/types';
 import { Badge, LiquidImage, ShelfMeter, Skeleton, Stars, TagList } from '../../ui/display';
@@ -154,8 +155,15 @@ export function LiquidCard({
   ]
     .filter(Boolean)
     .join(' ');
+  const tagRow = layout.rows.find((r) => r.kind === 'tags');
+  const dataRow = layout.rows.find((r) => r.kind === 'data');
+  // Every card of a view has the same lines, so they share the grid rows (collection.css).
+  const lines = 1 + (rating || number ? 1 : 0) + (hasShelf ? 1 : 0) + (tagRow ? 1 : 0) + (dataRow ? 1 : 0);
   return (
-    <article className={cls}>
+    <article
+      className={cls}
+      style={{ '--card-rows': lines + (layout.stripped ? 0 : 1) } as CSSProperties}
+    >
       {!layout.stripped && (
         <div className="liquid-card__media">
           <LiquidImage liquid={liquid} tags={tags} />
@@ -200,12 +208,12 @@ export function LiquidCard({
             .map((r, i) => (
               <Line key={i} row={r} liquid={liquid} tags={tags} />
             ))}
+          {consumed && layout.stripped && (
+            <span className="liquid-card__badge">
+              <Badge>Aufgebraucht</Badge>
+            </span>
+          )}
         </div>
-        {consumed && layout.stripped && (
-          <span>
-            <Badge>Aufgebraucht</Badge>
-          </span>
-        )}
         {(rating || number) && (
           <div className="liquid-card__meta">
             {rating && rating.kind === 'rating' ? (
@@ -223,12 +231,17 @@ export function LiquidCard({
             )}
           </div>
         )}
-        {hasShelf && <ShelfMeter liquid={liquid} />}
-        {layout.rows
-          .filter((r) => r.kind === 'tags' || r.kind === 'data')
-          .map((r, i) => (
-            <Line key={i} row={r} liquid={liquid} tags={tags} />
-          ))}
+        {hasShelf && (
+          <div className="liquid-card__slot">
+            <ShelfMeter liquid={liquid} />
+          </div>
+        )}
+        {tagRow && (
+          <div className="liquid-card__slot liquid-card__tags">
+            <Line row={tagRow} liquid={liquid} tags={tags} />
+          </div>
+        )}
+        {dataRow && <Line row={dataRow} liquid={liquid} tags={tags} />}
       </div>
     </article>
   );
@@ -236,7 +249,7 @@ export function LiquidCard({
 
 export function CardSkeleton() {
   return (
-    <div className="liquid-card" aria-hidden="true">
+    <div className="liquid-card" aria-hidden="true" style={{ '--card-rows': 4 } as CSSProperties}>
       <div className="liquid-card__media">
         <Skeleton className="liquid-image" r="var(--radius-md)" />
       </div>
