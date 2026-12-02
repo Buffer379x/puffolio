@@ -28,6 +28,7 @@ export function LiquidTable({
   onOpen,
   onFavorite,
   actionsFor,
+  compact,
 }: {
   items: Liquid[];
   /** The first text field, shown under the name instead of a column of its own. */
@@ -46,6 +47,8 @@ export function LiquidTable({
   onOpen: (liquid: Liquid) => void;
   onFavorite?: (liquid: Liquid) => void;
   actionsFor?: (liquid: Liquid) => MenuItem[];
+  /** Lower rows ("Kompakte Zeilen"). */
+  compact?: boolean;
 }) {
   const { preferences } = useApp();
   const statusField = preferences.roles.status;
@@ -80,7 +83,7 @@ export function LiquidTable({
   const some = !all && items.some((l) => selected.includes(l.id));
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className={'table' + (compact ? ' table--compact' : '')}>
         <caption className="visually-hidden">Liquids, {items.length} Einträge</caption>
         <thead>
           <tr>

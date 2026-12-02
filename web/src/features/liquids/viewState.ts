@@ -109,3 +109,20 @@ export function storeView(view: 'grid' | 'list') {
     /* Private mode: the choice lasts for this page view. */
   }
 }
+
+const DENSITY_KEY = 'puffolio-collection-density';
+/** Compact table rows: a display convenience of this browser (the API has no such setting). */
+export function storedCompact(): boolean {
+  try {
+    return localStorage.getItem(DENSITY_KEY) === 'compact';
+  } catch {
+    return false;
+  }
+}
+export function storeCompact(compact: boolean) {
+  try {
+    localStorage.setItem(DENSITY_KEY, compact ? 'compact' : 'comfortable');
+  } catch {
+    /* Private mode: the choice lasts for this page view. */
+  }
+}

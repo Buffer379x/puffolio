@@ -35,7 +35,9 @@ import { SavedViews } from './SavedViews';
 import {
   extraParams,
   readView,
+  storeCompact,
   storeView,
+  storedCompact,
   storedView,
   viewOf,
   withoutParams,
@@ -100,6 +102,7 @@ export function LiquidsPage({ query }: { query: string }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [selectMode, setSelectMode] = useState(false);
   const [bulk, setBulk] = useState<'trash' | 'tag'>();
+  const [compact, setCompact] = useState(storedCompact);
   const a = useAction();
   const tags = useTags();
   const tagList = tags.data || [];
@@ -489,6 +492,7 @@ export function LiquidsPage({ query }: { query: string }) {
         onOpen={openLiquid}
         onFavorite={canEdit ? favorite : undefined}
         actionsFor={canEdit ? actionsFor : undefined}
+        compact={compact}
       />
     );
   }
@@ -613,6 +617,20 @@ export function LiquidsPage({ query }: { query: string }) {
                     checked: preferences.images,
                     onSelect: () => void a.run(() => savePreferences({ images: !preferences.images })),
                   },
+                  ...(q.view === 'list' && !asRows
+                    ? [
+                        {
+                          label: 'Kompakte Zeilen',
+                          toggle: true,
+                          checked: compact,
+                          onSelect: () => {
+                            storeCompact(!compact);
+                            setCompact(!compact);
+                          },
+                        },
+                      ]
+                    : []),
+                  { separator: true, label: '' },
                   {
                     label: q.view === 'list' ? 'Spalten wählen…' : 'Felder auf Kacheln wählen…',
                     icon: 'fields',
