@@ -438,6 +438,7 @@ export function LiquidDetail({
             {rating &&
               (canEdit ? (
                 <RatingInput
+                  key={liquid.id}
                   label={rating.label}
                   max={stars}
                   value={typeof ratingValue === 'number' ? ratingValue : null}
