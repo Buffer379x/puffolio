@@ -7,7 +7,7 @@ Verbindlich für jede Oberfläche von Puffolio, seit 0.5. Die Richtung „Feinsc
 - **Quellen:**
   - `web/src/styles/tokens.css` für alle Werte;
   - die Bausteine in `web/src/ui` (Abschnitt 5);
-  - die Component Gallery unter `/dev/galerie`, nur im Entwicklungsserver (`pnpm --dir web dev`), nicht im ausgelieferten Build.
+  - die Component Gallery unter `/dev/galerie`, nur im Entwicklungsserver (`pnpm --dir web dev`), nicht im ausgelieferten Build. Sie zeigt jeden Baustein mit seinen Zuständen auf festen Beispieldaten und braucht keinen Server (`web/src/dev/Gallery.tsx`, Stile in `styles/pages/gallery.css`).
 - **Stylesheets:** `base.css` (Grundelemente, Fokus, Kontrastmodus), `components.css` (Bausteine), `shell.css` (Seitenleiste, Kopfleiste, Tab-Leiste, Schnellsuche) und je Bereich eine Datei in `web/src/styles/pages/`.
 - **Die laufende App ist die Referenz:** `pnpm --dir web demo` startet sie mit Beispieldaten, `pnpm --dir web screenshots` erzeugt daraus `docs/screenshots`.
 
