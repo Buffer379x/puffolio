@@ -185,14 +185,14 @@ export async function goto(app: App, route: string) {
   await expect(
     app.page.getByRole('heading', {
       name: route.startsWith('/liquids')
-        ? 'Liquids'
+        ? 'Sammlung'
         : route.startsWith('/settings')
           ? 'Einstellungen'
           : route.startsWith('/tools/nicotine')
             ? 'Nikotinrechner'
             : route.startsWith('/tools')
-              ? 'Tools'
-              : 'Dashboard',
+              ? 'Werkzeuge'
+              : 'Übersicht',
       exact: true,
     }),
   ).toBeVisible();
