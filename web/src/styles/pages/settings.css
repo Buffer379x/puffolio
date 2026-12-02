@@ -354,6 +354,16 @@
   color: var(--accent-text);
   text-decoration: underline;
 }
+/* Touch: a 40 px target without moving the text; it lies above the type line below. */
+@media (pointer: coarse) {
+  .field-cell__name {
+    position: relative;
+    z-index: 1;
+    min-width: 40px;
+    margin-block: -10px;
+    padding-block: 10px;
+  }
+}
 .field-cell__type {
   display: block;
   color: var(--text-muted);
