@@ -11,14 +11,25 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+/*
+ * 12 columns with the widths 3 / 4 / 8. Rows wrap like a grid, and a row that is not full
+ * grows its widgets in proportion, so every row fills the width (as in 0.4.1) and the
+ * widgets of a row are equally high.
+ */
 .widgets {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-4);
+  --gap: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
   align-items: stretch;
 }
+.widget,
+.widget-add {
+  --span: 4;
+  flex: var(--span) 1
+    calc((100% - 11 * var(--gap)) / 12 * var(--span) + (var(--span) - 1) * var(--gap) - 0.5px);
+}
 .widget {
-  grid-column: span 4;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -27,16 +38,25 @@
   background: var(--surface);
 }
 .widget--small {
-  grid-column: span 3;
+  --span: 3;
 }
 .widget--wide {
-  grid-column: span 8;
+  --span: 8;
+}
+.widgets > .stat-band,
+.widgets__notice {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.widgets__notice {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
 }
 .widget--stat {
   padding: var(--space-4) var(--space-5);
 }
 .stat-band {
-  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(var(--stats), minmax(0, 1fr));
   border: 1px solid var(--border);
@@ -127,16 +147,29 @@
 .widgets--editing .widget__link {
   visibility: hidden;
 }
-.widgets--editing .widget__head,
-.widgets--editing .stat {
+/* Room for the floating toolbar; a notice below it may use the full width. */
+.widgets--editing .widget__head {
   padding-right: 76px;
+}
+.widgets--editing .stat > .stat__label,
+.widgets--editing .stat > .stat__value {
+  margin-right: 60px;
+}
+.widgets--editing .stat > .widget__problem {
+  margin-top: var(--space-6);
+}
+@media (pointer: coarse) {
+  .widgets--editing .stat > .widget__problem {
+    margin-top: var(--space-8);
+  }
 }
 .widgets--editing .widget {
   cursor: grab;
 }
 .widget-add {
-  grid-column: span 4;
+  flex-grow: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
@@ -153,24 +186,18 @@
 }
 /* One column below 880 px of content (not viewport): the icon rail at 1024 px keeps two. */
 @container overview (max-width: 879px) {
-  .widget--small {
-    grid-column: span 6;
-  }
   .widget,
   .widget--wide,
   .widget-add {
-    grid-column: span 12;
+    --span: 12;
   }
   .widget--small {
-    grid-column: span 3;
+    --span: 6;
   }
 }
 @media (max-width: 899px) {
-  .widget--small {
-    grid-column: span 6;
-  }
   .widgets {
-    gap: var(--space-3);
+    --gap: var(--space-3);
   }
   .widget--stat {
     padding: var(--space-3) var(--space-4);
@@ -178,9 +205,10 @@
 }
 
 /* shelf of recently added */
+/* Five bottles across a wide widget, fewer where the widget is narrower. */
 .shelf-row {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(96px, (100% - 4 * var(--space-3)) / 5), 1fr));
   gap: var(--space-3);
 }
 .shelf-item {
@@ -275,3 +303,78 @@
   font-size: var(--text-sm);
 }
 
+
+/* ---------------- Overview additions to the preview's rules ---------------- */
+/* A lone key figure keeps the whole band, also where bands have two columns. */
+.overview .stat-band--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.overview__hint > .icon {
+  flex: none;
+}
+.overview__hint-coarse {
+  display: none;
+}
+@media (pointer: coarse) {
+  .overview__hint-fine {
+    display: none;
+  }
+  .overview__hint-coarse {
+    display: inline;
+  }
+}
+.widget__heading {
+  min-width: 0;
+}
+.widget__subtitle {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.widget__problem {
+  margin-top: var(--space-1);
+}
+.widget--loading {
+  min-height: 220px;
+}
+.overview__value-skeleton {
+  margin: var(--space-1) 0;
+}
+.widget--dragging {
+  opacity: 0.5;
+}
+.widgets--editing .widget--over {
+  border-style: solid;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+.widget-add:disabled {
+  border-color: var(--border);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+.widget-add__note {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  text-align: center;
+}
+.widget-editor__count {
+  width: 96px;
+}
+.widget-editor__range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+/*
+ * Touch: the shared rule that makes chart rows 40 px high also sets display:flex, which drops
+ * their grid columns (bars collapse to a sliver). Scoped here until components.css keeps grid.
+ */
+@media (pointer: coarse) {
+  .overview button.bar-list__row,
+  .overview button.legend__row {
+    display: grid;
+  }
+}

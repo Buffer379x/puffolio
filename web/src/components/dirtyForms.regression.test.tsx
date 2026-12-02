@@ -61,12 +61,14 @@ const cases = [
     title: 'Widget bearbeiten',
     component: () => <DashboardPage />,
     open: async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Dashboard anpassen' }));
-      fireEvent.click(screen.getByRole('button', { name: /bearbeiten$/ }));
+      const customize = await screen.findByRole('button', { name: 'Anpassen' });
+      await waitFor(() => expect(customize).toBeEnabled());
+      fireEvent.click(customize);
+      fireEvent.click(screen.getByRole('button', { name: 'Anzahl anpassen' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }));
     },
-    edit: () =>
-      fireEvent.change(screen.getByLabelText('Widgettitel'), { target: { value: 'Entwurf' } }),
-    draft: () => expect(screen.getByLabelText('Widgettitel')).toHaveValue('Entwurf'),
+    edit: () => fireEvent.change(screen.getByLabelText(/^Titel/), { target: { value: 'Entwurf' } }),
+    draft: () => expect(screen.getByLabelText(/^Titel/)).toHaveValue('Entwurf'),
   },
   {
     name: 'view',
