@@ -3,7 +3,8 @@
 .auth {
   display: grid;
   place-items: center;
-  min-height: calc(100dvh - 37px);
+  min-height: 100vh;
+  min-height: 100dvh;
   padding: var(--space-8) var(--space-4);
   background: var(--bg);
 }
@@ -56,21 +57,30 @@
   }
 }
 
-.calc-mix {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: center;
-}
-.mix-bottle {
-  width: 96px;
-  height: auto;
-}
-.calculator__grid {
-  max-width: none;
-}
 
 .auth:focus {
   outline: none;
   box-shadow: none;
+}
+
+/* Next steps after setup. */
+.auth .steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--text-2);
+}
+
+/* First load: a quiet spinner, the status text for screen readers and sighted users alike. */
+.auth--loading {
+  align-content: center;
+  gap: var(--space-3);
+  color: var(--text-2);
+}
+
+/* The expired-session dialog: the sign-in form sits below the explanation. */
+.dialog__lead {
+  margin: 0 0 var(--space-4);
+  color: var(--text-2);
 }

@@ -104,3 +104,17 @@
   display: grid;
   gap: var(--space-1);
 }
+
+.calc-mix {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.mix-bottle {
+  width: 96px;
+  height: auto;
+}
+.calculator__grid {
+  max-width: none;
+}

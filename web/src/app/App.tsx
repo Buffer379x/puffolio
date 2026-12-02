@@ -3,7 +3,7 @@ import { api, setCSRF, APIError } from './api';
 import type { Me } from './types';
 import { DataProvider, VISITOR } from './state';
 import { AppShell } from './AppShell';
-import { AuthScreen } from '../features/auth/AuthScreen';
+import { AuthFrame, AuthScreen } from '../features/auth/AuthScreen';
 import { LiquidsPage } from '../features/liquids/LiquidsPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -104,27 +104,43 @@ export function App() {
     setRoute('/liquids');
     return true;
   };
-  const login = (next: Me) => {
+  /** `target` comes from the setup's next steps; otherwise the admin's start page. */
+  const login = (next: Me, target?: string) => {
     setCSRF(next.csrfToken);
     setMe(next);
     setMode('login');
-    if (!expired && !routeRef.current.startsWith('/settings')) {
-      history.replaceState(null, '', '/dashboard');
-      setRoute('/dashboard');
+    if (target || (!expired && !routeRef.current.startsWith('/settings'))) {
+      history.replaceState(null, '', target || '/dashboard');
+      setRoute(target || '/dashboard');
     }
     setExpired(false);
   };
+  /** Leaving the expired-session dialog without signing in drops the draft, as it says. */
+  const continueAsVisitor = () => {
+    setCSRF('');
+    setExpired(false);
+    setMe(VISITOR);
+    history.replaceState(null, '', '/liquids');
+    setRoute('/liquids');
+  };
   if (loading)
     return (
-      <div className="auth-page">
-        <p role="status">Laden…</p>
-      </div>
+      <main className="auth auth--loading" id="main" tabIndex={-1}>
+        <span className="spinner" aria-hidden="true" />
+        <p role="status">Puffolio wird geladen…</p>
+      </main>
     );
   if (error)
     return (
-      <div className="auth-page">
+      <AuthFrame>
+        <h1 className="auth__title label-type">Puffolio ist nicht erreichbar</h1>
         <ErrorMessage error={error} />
+        <p className="auth__text">
+          Läuft der Container? Die Verbindung wird beim erneuten Versuch neu aufgebaut.
+        </p>
         <Button
+          variant="primary"
+          className="auth__submit"
           onClick={() => {
             setError(undefined);
             setLoading(true);
@@ -133,13 +149,13 @@ export function App() {
         >
           Erneut versuchen
         </Button>
-      </div>
+      </AuthFrame>
     );
   if (mode === 'setup' || !me) return <AuthScreen mode="setup" onSuccess={login} />;
   const [path, search = ''] = route.split('?');
   const signedIn = me.user.role !== 'visitor';
   if (!signedIn && (path === '/login' || path === '/settings'))
-    return <AuthScreen mode="login" onSuccess={login} onBack={() => navigate('/dashboard')} />;
+    return <AuthScreen mode="login" onSuccess={login} onBack={() => navigate('/liquids')} />;
   return (
     <>
       <DataProvider key={me.user.id} me={me} setMe={setMe} logout={logout} navigate={navigate}>
@@ -163,8 +179,20 @@ export function App() {
         </AppShell>
       </DataProvider>
       {expired && signedIn && (
-        <Dialog title="Sitzung abgelaufen" onClose={() => {}} width="compact">
-          <p>Erneut anmelden, um den Entwurf fortzusetzen.</p>
+        <Dialog
+          title="Sitzung abgelaufen"
+          kind="confirm"
+          onClose={() => {}}
+          footerStart={
+            <Button variant="text" onClick={continueAsVisitor}>
+              Als Besucher weiter
+            </Button>
+          }
+        >
+          <p className="dialog__lead">
+            Erneut anmelden, um den Entwurf fortzusetzen. Als Besucher weiter verwirft ungespeicherte
+            Änderungen.
+          </p>
           <AuthScreen mode="login" onSuccess={login} embedded />
         </Dialog>
       )}
