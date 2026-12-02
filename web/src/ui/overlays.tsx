@@ -424,7 +424,8 @@ function Toasts({ toasts, dismiss }: { toasts: ToastEntry[]; dismiss: (id: numbe
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
       // Inside text fields Ctrl Z undoes typing.
       if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]')) return;
-      const t = toasts.filter((x) => x.action).at(-1);
+      // Only an undo: a toast's other actions ("Ansehen", "Erneut versuchen") need a click.
+      const t = toasts.filter((x) => x.action?.label === 'Rückgängig').at(-1);
       if (!t?.action) return;
       e.preventDefault();
       t.action.run();
@@ -451,6 +452,7 @@ function ToastItem({ toast, onDone }: { toast: ToastEntry; onDone: () => void })
   const done = useRef(onDone);
   done.current = onDone;
   const { action, tone, message } = toast;
+  const undo = action?.label === 'Rückgängig';
   useEffect(() => {
     if (paused) return;
     const t = setTimeout(() => done.current(), action ? 8000 : 4000);
@@ -475,7 +477,7 @@ function ToastItem({ toast, onDone }: { toast: ToastEntry; onDone: () => void })
         <button
           type="button"
           className="toast__action"
-          aria-keyshortcuts="Control+Z Meta+Z"
+          aria-keyshortcuts={undo ? 'Control+Z Meta+Z' : undefined}
           onClick={() => {
             action.run();
             done.current();
@@ -487,7 +489,7 @@ function ToastItem({ toast, onDone }: { toast: ToastEntry; onDone: () => void })
           }}
         >
           {action.label}
-          <kbd className="kbd toast__kbd">{MOD} Z</kbd>
+          {undo && <kbd className="kbd toast__kbd">{MOD} Z</kbd>}
         </button>
       )}
     </div>

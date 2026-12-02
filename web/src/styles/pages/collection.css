@@ -484,12 +484,6 @@ tr.is-consumed .cell-liquid__name,
 .bulk-tags__list {
   margin-bottom: var(--space-2);
 }
-/* The preview draws the empty-state icon at the size of its 64 px box; ui/display's Empty
-   lost the class on the icon (proposed shared fix in the package report). */
-.collection .empty__art .icon {
-  width: 100%;
-  height: 100%;
-}
 /* Touch: the small controls of the collection get a 40 px target, the drawing stays. */
 @media (pointer: coarse) {
   .collection .chip__remove {

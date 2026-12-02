@@ -147,10 +147,6 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
-/* Settings tables are not lists of liquids: a row does not open anything. */
-.settings .table tbody tr {
-  cursor: default;
-}
 
 /* ---------------- Fields: matrix and card preview ---------------- */
 /*

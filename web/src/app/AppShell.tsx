@@ -401,7 +401,12 @@ export function AppShell({ path, children }: { path: string; children: ReactNode
                       icon="plus"
                       className="topbar__add"
                       aria-label="Liquid hinzufügen"
-                      onClick={() => navigate('/liquids?new=1')}
+                      onClick={() => {
+                        // On the collection, keep its search, filters and page behind the form.
+                        const q = new URLSearchParams(path === '/liquids' ? location.search : '');
+                        q.set('new', '1');
+                        navigate('/liquids?' + q);
+                      }}
                     >
                       <span className="topbar__add-text">Liquid</span>
                     </Button>
