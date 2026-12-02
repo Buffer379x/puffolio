@@ -29,6 +29,10 @@ function useTopHost() {
   const [host, setHost] = useState<HTMLElement>(() => find());
   useEffect(() => {
     const update = () => setHost(find());
+    // A dialog opened by an earlier effect of this render (the detail opens with the page)
+    // set its open attribute before the observer existed: look once now, or the first toast
+    // lands behind the modal and is moved, remounted and possibly not announced.
+    update();
     const mo = new MutationObserver(update);
     mo.observe(document.body, {
       subtree: true,
