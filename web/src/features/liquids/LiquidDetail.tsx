@@ -15,6 +15,7 @@ export function LiquidDetail({
   onDuplicate,
   onChange,
   onTrashed,
+  returnFocus,
 }: {
   liquid: Liquid;
   tags: Tag[];
@@ -23,6 +24,12 @@ export function LiquidDetail({
   onDuplicate: () => void;
   onChange: (liquid?: Liquid) => void;
   onTrashed?: (liquid: Liquid) => void;
+  /** The visible list in its order, for "Vorheriges"/"Nächstes" and the arrow keys. */
+  siblings?: Liquid[];
+  /** Show another liquid of `siblings` in the same panel. */
+  onNavigate?: (liquid: Liquid) => void;
+  /** Selector that gets focus on close when the opener is gone (focus.ts openSel). */
+  returnFocus?: string;
 }) {
   const { fields, preferences } = useApp();
   const [liquid, setLiquid] = useState(initial);
@@ -38,6 +45,7 @@ export function LiquidDetail({
         title={liquid.name}
         width="wide"
         onClose={onClose}
+        returnFocus={returnFocus}
         footer={
           canEdit ? (
             <>
