@@ -306,9 +306,13 @@ export function ImageInput({
   const [media, setMedia] = useState<Media>();
   const uploadController = useRef<AbortController | null>(null);
   useEffect(() => () => uploadController.current?.abort(), []);
+  // Upload and loading the crop are separate, so "Ausschnitt ändern" stays in place (and
+  // gets the focus back) while its dialog loads.
   const a = useAction();
+  const info = useAction();
   const id = typeof value === 'string' && value ? value : undefined;
   const aborted = a.error instanceof Error && a.error.name === 'AbortError';
+  const problem = (aborted ? undefined : a.error) || info.error;
   return (
     <>
       {preview}
@@ -350,16 +354,18 @@ export function ImageInput({
             Upload abbrechen
           </Button>
         )}
-        {id && !a.busy && (
+        {id && (
           <>
             <Button
               size="sm"
               variant="ghost"
               icon="crop"
               aria-label="Ausschnitt ändern"
-              onClick={() =>
-                void a.run(async () => setMedia(await api<Media>('/media/' + id + '/info')))
-              }
+              loading={info.busy}
+              onClick={() => {
+                if (info.busy) return;
+                void info.run(async () => setMedia(await api<Media>('/media/' + id + '/info')));
+              }}
             >
               Ausschnitt
             </Button>
@@ -375,10 +381,10 @@ export function ImageInput({
           </>
         )}
       </div>
-      {a.error && !aborted ? (
+      {problem ? (
         <span className="field__error image-input__error" role="alert">
           <Icon name="error" size="sm" />
-          {message(a.error)}
+          {message(problem)}
         </span>
       ) : null}
       {media && (

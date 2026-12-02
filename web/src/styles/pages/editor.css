@@ -200,6 +200,11 @@
   width: 100%;
   accent-color: var(--accent);
 }
+@media (pointer: coarse) {
+  .crop__control input {
+    height: var(--control-lg);
+  }
+}
 .crop-dialog .notice {
   margin-bottom: var(--space-4);
 }
