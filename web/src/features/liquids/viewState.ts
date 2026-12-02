@@ -89,26 +89,6 @@ const stable = (v: unknown): string =>
 export const sameView = (a: ViewState | SavedView, b: ViewState | SavedView) =>
   stable(viewOf(a)) === stable(viewOf(b));
 
-const VIEW_KEY = 'puffolio-collection-view';
-/**
- * The display this browser chose last. Without a choice the collection opens as the list.
- * The server preference of 0.4.1 is still written, but it defaulted to the grid and cannot
- * tell a choice from that default.
- */
-export function storedView(): 'grid' | 'list' {
-  try {
-    return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'list';
-  } catch {
-    return 'list';
-  }
-}
-export function storeView(view: 'grid' | 'list') {
-  try {
-    localStorage.setItem(VIEW_KEY, view);
-  } catch {
-    /* Private mode: the choice lasts for this page view. */
-  }
-}
 
 const DENSITY_KEY = 'puffolio-collection-density';
 /** Compact table rows: a display convenience of this browser (the API has no such setting). */

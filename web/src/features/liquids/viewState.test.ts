@@ -2,8 +2,6 @@ import { afterEach, it, expect } from 'vitest';
 import {
   readView,
   sameView,
-  storeView,
-  storedView,
   withoutParams,
   writeView,
   extraParams,
@@ -30,13 +28,6 @@ it('reads a link of 0.4.1 as before', () => {
     pageSize: 24,
     filters: undefined,
   });
-});
-it('opens the list until this browser chose a display', () => {
-  expect(storedView()).toBe('list');
-  storeView('grid');
-  expect(storedView()).toBe('grid');
-  storeView('list');
-  expect(storedView()).toBe('list');
 });
 it('takes the detail and the new liquid out of the address without touching the rest', () => {
   expect(withoutParams('?view=grid&liquid=a&search=x', ['liquid'])).toBe('?view=grid&search=x');

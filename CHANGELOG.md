@@ -12,8 +12,7 @@ keine Änderung an API und Konfiguration. Ein Rückweg auf 0.4.1 ist möglich.
   Tab-Leiste am unteren Rand. Strg/⌘ K öffnet eine Schnellsuche über Liquids und Seiten.
   Erscheinungsbild, Profil und Abmelden liegen im Kontomenü.
 - Besucher starten in der Sammlung.
-- Sammlung: Ohne gespeicherte Wahl öffnet sie als Liste. Kacheln oder Liste merkt sich der Browser.
-  Sortierung und Anzeige sind Menüs, Filter ein Seitenpanel mit Trefferzahl und Schnellfiltern.
+- Sammlung: Sortierung und Anzeige sind Menüs, Filter ein Seitenpanel mit Trefferzahl und Schnellfiltern.
   Gespeicherte Ansichten stehen als Leiste über der Liste. Auf schmalen Bildschirmen wird die
   Tabelle zu Zeilen.
 - Ein Liquid öffnet sich im Seitenpanel. Dort lassen sich Bewertung und Status direkt ändern, und

@@ -41,10 +41,16 @@ const status: Field = {
 };
 function mount(
   query: string,
-  { visitor = false, items = [liquid('one', 'Eins'), liquid('two', 'Zwei')], extra = {} as Record<string, Liquid> } = {},
+  {
+    visitor = false,
+    items = [liquid('one', 'Eins'), liquid('two', 'Zwei')],
+    extra = {} as Record<string, Liquid>,
+    view = 'grid' as 'grid' | 'list',
+  } = {},
 ) {
   const calls: { url: string; method: string; body?: unknown }[] = [];
   const navigate = vi.fn();
+  const saved = vi.fn(async () => {});
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method || 'GET';
     calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined });
@@ -61,14 +67,14 @@ function mount(
           me: { user: { role: visitor ? 'visitor' : 'admin' } },
           fields: [status],
           preferences: {
-            view: 'grid',
+            view,
             images: false,
             listFields: ['status'],
             gridFields: ['status'],
             roles: {},
             shelfLifeMonths: 0,
           },
-          savePreferences: async () => {},
+          savePreferences: saved,
           navigate,
         } as any
       }
@@ -78,7 +84,7 @@ function mount(
       </ToastProvider>
     </AppContext.Provider>,
   );
-  return { calls, navigate };
+  return { calls, navigate, saved };
 }
 
 it('opens the editor for ?new=1 and drops the parameter with a replace when it closes', async () => {
@@ -159,10 +165,16 @@ it('removes one facet chip and keeps the own conditions as they are', async () =
   const url = new URL(navigate.mock.calls.at(-1)![0], 'http://x');
   expect(JSON.parse(url.searchParams.get('filters')!)).toEqual({ op: 'and', conditions: [own] });
 });
-it('starts in the list without a stored choice and stores a new one', async () => {
-  const { navigate } = mount('');
+it('opens the saved display, the grid by default, and saves a new choice', async () => {
+  const { navigate, saved } = mount('');
+  await screen.findByRole('button', { name: 'Eins' });
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Kacheln' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Liste' }));
+  expect(saved).toHaveBeenCalledWith({ view: 'list' });
+  expect(new URL(navigate.mock.calls.at(-1)![0], 'http://x').searchParams.get('view')).toBe('list');
+});
+it('opens the list when that was the saved choice', async () => {
+  mount('', { view: 'list' });
   expect(await screen.findByRole('table')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Kacheln' }));
-  expect(localStorage.getItem('puffolio-collection-view')).toBe('grid');
-  expect(new URL(navigate.mock.calls.at(-1)![0], 'http://x').searchParams.get('view')).toBe('grid');
 });

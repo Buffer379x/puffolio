@@ -183,7 +183,7 @@ Regeln:
   - Gespeicherte Ansichten als Reiter. Sie sind nur für den Administrator da; Besucher brauchen sie nicht (Entscheidung E4).
   - Darunter die Werkzeugzeile: Suche, Filter, rechts Sortierung, Darstellung und Anzeige.
   - Dann die Schnellfilter-Chips.
-  - **Standard ist die Liste.** Kacheln bleiben einen Klick entfernt, und die Wahl wird gespeichert.
+  - **Standard sind die Kacheln** (Entscheidung vom 2026-12-02). Die Liste ist einen Klick entfernt; die Wahl wird gespeichert, beim Administrator auf dem Server, bei Besuchern im Browser.
   - Die Liste ist eine Tabelle, wenn ihr Container mindestens 800 px breit ist (Besucher: 700 px), sonst Zeilen wie am Telefon. So wird keine Tabelle in ihrem Container abgeschnitten, auch auf Tablets mit Touch.
   - Unter 980 px Containerbreite entfällt die Tag-Spalte. Die Aktionsspalte haftet rechts.
   - Mit der Maus öffnet die ganze Zeile das Detail; für Tastatur und Screenreader ist der Name der Button.

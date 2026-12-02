@@ -21,13 +21,8 @@ test('visitors read, search, sort and switch views but cannot change anything', 
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(server.url + '/liquids');
-  // The list is the default view; phones show it as rows instead of a table.
-  const phone = isPhone(page);
-  const list = phone
-    ? page.getByRole('list', { name: 'Liquids', exact: true })
-    : page.getByRole('table');
-  const rows = phone ? list.getByRole('listitem') : page.locator('tbody tr');
-  await expect(list).toBeVisible();
+  // The grid is the default view.
+  await expect(page.locator('.liquid-card')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Öffentlich', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /hinzufügen/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /bearbeiten$/i })).toHaveCount(0);
@@ -36,6 +31,22 @@ test('visitors read, search, sort and switch views but cannot change anything', 
     page.getByRole('button', { name: /Favorit entfernen|als Favorit markieren/i }),
   ).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Einstellungen' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  // A visitor's display choice stays in this browser and does not touch the owner's.
+  const ownerView = (await (await app.api.get('/api/v1/preferences')).json()).view;
+  expect(ownerView).toBe('grid');
+  await switchView(page, 'Liste');
+  // Phones show the list as rows instead of a table.
+  const phone = isPhone(page);
+  const list = phone
+    ? page.getByRole('list', { name: 'Liquids', exact: true })
+    : page.getByRole('table');
+  const rows = phone ? list.getByRole('listitem') : page.locator('tbody tr');
+  await expect(list).toBeVisible();
+  await page.goto(server.url + '/liquids');
+  await expect(list).toBeVisible();
+  await expect(page.locator('.liquid-card')).toHaveCount(0);
+  expect((await (await app.api.get('/api/v1/preferences')).json()).view).toBe(ownerView);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   const sortByName = async (direction: 'aufsteigend' | 'absteigend') => {
     if (!phone) return page.getByRole('button', { name: 'Liquid', exact: true }).click();
@@ -63,14 +74,6 @@ test('visitors read, search, sort and switch views but cannot change anything', 
   await expect(detail.getByRole('radio')).toHaveCount(0);
   await expect(detail.getByRole('combobox')).toHaveCount(0);
   await detail.getByRole('button', { name: 'Schließen' }).click();
-  // A visitor's display choice is theirs alone and does not touch the owner's.
-  const ownerView = (await (await app.api.get('/api/v1/preferences')).json()).view;
-  await switchView(page, 'Kacheln');
-  await expect(page.locator('.liquid-card')).toHaveCount(1);
-  await page.goto(server.url + '/liquids');
-  await expect(page.locator('.liquid-card')).toHaveCount(2);
-  await expect(list).toHaveCount(0);
-  expect((await (await app.api.get('/api/v1/preferences')).json()).view).toBe(ownerView);
   await page.goto(server.url + '/dashboard');
   await expect(page.getByRole('heading', { name: 'Übersicht', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Anpassen' })).toHaveCount(0);

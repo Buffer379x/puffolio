@@ -36,9 +36,7 @@ import {
   extraParams,
   readView,
   storeCompact,
-  storeView,
   storedCompact,
-  storedView,
   viewOf,
   withoutParams,
   writeView,
@@ -92,7 +90,9 @@ export function LiquidsPage({ query }: { query: string }) {
   const canEdit = useCanEdit();
   const params = new URLSearchParams(query);
   const q = readView(query);
-  if (!params.has('view')) q.view = storedView();
+  // Without a view in the address the saved display opens: the grid unless someone chose the
+  // list (the administrator's choice is saved on the server, a visitor's in this browser).
+  if (!params.has('view')) q.view = preferences.view;
   const openId = params.get('liquid');
   const wantsNew = canEdit && params.get('new') === '1';
   const [search, setSearch] = useState(q.search);
@@ -300,7 +300,6 @@ export function LiquidsPage({ query }: { query: string }) {
     update({ favorite: false, filters: undefined, search: '', page: 1 });
   };
   const setView = (view: 'grid' | 'list') => {
-    storeView(view);
     update({ view });
     void a.run(() => savePreferences({ view }));
   };
