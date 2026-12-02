@@ -1,5 +1,36 @@
 # Änderungen
 
+## Unveröffentlicht
+
+Neues Erscheinungsbild „Feinschliff“. Nur die Oberfläche ändert sich: kein neues Datenbankschema,
+keine Änderung an API und Konfiguration. Ein Rückweg auf 0.4.1 ist möglich.
+
+- Neues Logo und App-Icon: ein P mit dem Puffolio-Tropfen. Farben, Abstände und Bausteine folgen
+  einem festen System ([docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)). Hell und Dunkel bleiben.
+- „Dashboard“ heißt jetzt „Übersicht“, „Liquids“ heißt „Sammlung“. Die Adressen bleiben gleich.
+- Navigation: Seitenleiste ab 1280 px, schmale Symbolleiste von 900 bis 1279 px, darunter eine
+  Tab-Leiste am unteren Rand. Strg/⌘ K öffnet eine Schnellsuche über Liquids und Seiten.
+  Erscheinungsbild, Profil und Abmelden liegen im Kontomenü.
+- Besucher starten in der Sammlung.
+- Sammlung: Ohne gespeicherte Wahl öffnet sie als Liste. Kacheln oder Liste merkt sich der Browser.
+  Sortierung und Anzeige sind Menüs, Filter ein Seitenpanel mit Trefferzahl und Schnellfiltern.
+  Gespeicherte Ansichten stehen als Leiste über der Liste. Auf schmalen Bildschirmen wird die
+  Tabelle zu Zeilen.
+- Ein Liquid öffnet sich im Seitenpanel. Dort lassen sich Bewertung und Status direkt ändern, und
+  es geht zum vorherigen und nächsten Liquid. „In Papierkorb“ fragt nicht mehr nach, sondern bietet
+  „Rückgängig“ an, auch mit Strg/⌘ Z. Für mehrere ausgewählte Liquids bleibt die Rückfrage,
+  danach gibt es ebenfalls „Rückgängig“.
+- Formulare zeigen Fehler am Feld. Im Liquid-Formular speichert Strg/⌘ Enter.
+- Übersicht: Nebeneinanderliegende Kennzahlen bilden ein Band. Widgets werden über ihr Menü
+  bearbeitet, verschoben und entfernt. Die Breite heißt Schmal, Mittel oder Breit. Das
+  Kreisdiagramm hat eine feste Größe.
+- Einstellungen: eigene Bereiche für Haltbarkeit, Zuordnungen, Export und Import, Papierkorb und
+  Sicherung. Auf dem Telefon führt eine Übersicht zu den Bereichen. Die alte Adresse
+  `?section=data` führt zu „Export und Import“.
+- Der Nikotinrechner rechnet beim Tippen. Fehler stehen am Feld, „So wird gerechnet“ erklärt die
+  Formel.
+- Nach der Einrichtung führt „Erstes Liquid anlegen“ direkt zum Formular.
+
 ## 0.4.1 – 2026-11-05
 
 Kein neues Datenbankschema. Ein Rückweg auf 0.4.0 ist möglich.
