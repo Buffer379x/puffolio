@@ -77,11 +77,9 @@ it('creates distinct dashboard widgets when LAN HTTP has no randomUUID', async (
     return new Response('{"version":1,"widgets":[]}');
   });
   mount(<DashboardPage />);
-  await screen.findByRole('button', { name: 'Dashboard anpassen' });
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Dashboard anpassen' })).toBeEnabled(),
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Dashboard anpassen' }));
+  await screen.findByRole('button', { name: 'Anpassen' });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Anpassen' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Anpassen' }));
   for (let i = 0; i < 2; i++) {
     fireEvent.click(screen.getByRole('button', { name: 'Widget hinzufügen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
@@ -149,7 +147,7 @@ it.each([
     mount(<DashboardPage />, [numberField]);
     const text = await screen.findByText(expected, { exact: true });
     expect(text).toBeVisible();
-    const widget = text.closest('.widget')!;
+    const widget = text.closest('.stat')!;
     if (count === 0)
       expect(within(widget as HTMLElement).queryByText('ml')).not.toBeInTheDocument();
     else expect(within(widget as HTMLElement).getByText('ml')).toBeVisible();
