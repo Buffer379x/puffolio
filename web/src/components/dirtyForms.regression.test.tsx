@@ -57,6 +57,7 @@ const cases = [
     discard: 'Verwerfen',
   },
   {
+    discard: 'Verwerfen',
     name: 'widget',
     title: 'Widget bearbeiten',
     component: () => <DashboardPage />,
@@ -67,16 +68,15 @@ const cases = [
     edit: () =>
       fireEvent.change(screen.getByLabelText('Widgettitel'), { target: { value: 'Entwurf' } }),
     draft: () => expect(screen.getByLabelText('Widgettitel')).toHaveValue('Entwurf'),
-    discard: 'Verwerfen',
   },
   {
+    discard: 'Verwerfen',
     name: 'view',
     title: 'Ansicht',
     component: () => <LiquidsPage query="?view=grid" />,
     open: async () => fireEvent.click(await screen.findByRole('button', { name: 'Ansicht' })),
     edit: () => fireEvent.click(screen.getByLabelText('Bilder anzeigen')),
     draft: () => expect(screen.getByLabelText('Bilder anzeigen')).not.toBeChecked(),
-    discard: 'Verwerfen',
   },
   {
     name: 'field default',
@@ -136,8 +136,10 @@ it.each(cases)(
     c.draft();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Schließen' }));
     await screen.findByRole('dialog', { name: 'Änderungen verwerfen?' });
-    // The shared draft guard names its action ("Verwerfen"); the field dialog still has its own.
-    fireEvent.click(screen.getByRole('button', { name: c.discard ?? 'Bestätigen' }));
+    // The discard button names its action where the dialog has been redesigned.
+    fireEvent.click(
+      screen.getByRole('button', { name: ('discard' in c && c.discard) || 'Bestätigen' }),
+    );
     await waitFor(() =>
       expect(
         screen.queryByRole('dialog', { name: 'Änderungen verwerfen?' }),

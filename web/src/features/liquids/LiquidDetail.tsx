@@ -84,11 +84,20 @@ export function LiquidDetail({
   const canEdit = useCanEdit();
   const toast = useToast();
   const [local, setLocal] = useState(initial);
-  // The panel's own copy wins while it is at least as new as what the caller passes.
-  const liquid = local.id === initial.id && local.version >= initial.version ? local : initial;
   const [problem, setProblem] = useState<Problem>();
   const [zoom, setZoom] = useState(false);
   const [announce, setAnnounce] = useState('');
+  // Callers step by passing another liquid to the mounted panel (no remount): a new id, or a
+  // newer version of this one, starts over with that record, without old errors or the photo.
+  const [source, setSource] = useState({ id: initial.id, version: initial.version });
+  if (source.id !== initial.id || source.version !== initial.version) {
+    setSource({ id: initial.id, version: initial.version });
+    if (local.id !== initial.id || local.version < initial.version) setLocal(initial);
+    setProblem(undefined);
+    setZoom(false);
+  }
+  // The panel's own copy wins while it is at least as new as what the caller passes.
+  const liquid = local.id === initial.id && local.version >= initial.version ? local : initial;
   const body = useRef<HTMLDivElement>(null);
   const mounted = useRef(true);
   const shown = useRef(liquid.id);
@@ -119,8 +128,6 @@ export function LiquidDetail({
 
   const first = useRef(true);
   useEffect(() => {
-    setProblem(undefined);
-    setZoom(false);
     if (first.current) {
       first.current = false;
       return;

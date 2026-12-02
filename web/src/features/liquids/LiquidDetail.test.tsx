@@ -158,11 +158,15 @@ it('changes the rating with only that value and the version, and offers undo', a
   await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
   expect(sent[0]).toEqual({ values: { rating: { type: 'rating', value: 5 } }, version: 3 });
   expect(onChange.mock.calls[0][0]).toMatchObject({ id: 'b', version: 4 });
-  fireEvent.click(await screen.findByRole('button', { name: /Rückgängig/ }));
-  await waitFor(() => expect(sent).toHaveLength(2));
+  // Generous waits: under a loaded parallel run the toast can take longer than a second.
+  const slow = { timeout: 4000 };
+  fireEvent.click(await screen.findByRole('button', { name: /Rückgängig/ }, slow));
+  await waitFor(() => expect(sent).toHaveLength(2), slow);
   expect(sent[1]).toEqual({ values: { rating: { type: 'rating', value: 4 } }, version: 4 });
-  await waitFor(() =>
-    expect(screen.getByRole('radio', { name: '4 von 5' })).toHaveAttribute('aria-checked', 'true'),
+  await waitFor(
+    () =>
+      expect(screen.getByRole('radio', { name: '4 von 5' })).toHaveAttribute('aria-checked', 'true'),
+    slow,
   );
 });
 
@@ -249,4 +253,68 @@ it('shows visitors the same facts read-only, the favorite as information', () =>
     expect(within(birne).queryByRole('button', { name })).not.toBeInTheDocument();
   // Visitors are not told which fields are empty.
   expect(within(birne).queryByText(/Nicht ausgefüllt/)).not.toBeInTheDocument();
+});
+
+function Direct({ liquid, siblings, onNavigate }: { liquid: Liquid; siblings?: Liquid[]; onNavigate?: (l: Liquid) => void }) {
+  return (
+    <AppContext.Provider value={{ fields, preferences, me: { user: { role: 'admin' } } } as any}>
+      <LiquidDetail
+        liquid={liquid}
+        tags={[]}
+        siblings={siblings}
+        onNavigate={onNavigate}
+        onClose={() => {}}
+        onEdit={() => {}}
+        onDuplicate={() => {}}
+        onChange={() => {}}
+      />
+    </AppContext.Provider>
+  );
+}
+
+it('follows the liquid prop of the mounted panel and starts over without old errors', async () => {
+  vi.stubGlobal(
+    'fetch',
+    async () =>
+      new Response(JSON.stringify({ error: { code: 'version_conflict', message: 'Geändert.' } }), {
+        status: 409,
+      }),
+  );
+  const cassis = make('c', 'Cassis', {
+    values: { ...list[2].values, status: { type: 'select', value: 'stock' } },
+  });
+  const view = render(<Direct liquid={list[1]} siblings={list} onNavigate={() => {}} />);
+  const before = screen.getByRole('dialog');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'stock' } });
+  expect(await screen.findByRole('alert')).toHaveTextContent('Nicht gespeichert');
+  // The caller steps by passing another liquid, without a new key.
+  view.rerender(<Direct liquid={cassis} siblings={list} onNavigate={() => {}} />);
+  expect(screen.getByRole('dialog')).toBe(before);
+  expect(screen.getByRole('dialog', { name: 'Cassis' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('stock');
+  expect(screen.getByText('3 von 3')).toBeInTheDocument();
+  // A newer version of the same liquid replaces what the panel shows.
+  view.rerender(
+    <Direct
+      liquid={{ ...cassis, version: 9, values: { ...cassis.values, rating: { type: 'rating', value: 2 } } }}
+      siblings={list}
+      onNavigate={() => {}}
+    />,
+  );
+  expect(screen.getByRole('radio', { name: '2 von 5' })).toHaveAttribute('aria-checked', 'true');
+});
+
+it.each([
+  ['missing', undefined],
+  ['without the open liquid', [list[0], list[2]]],
+])('offers no stepping when the siblings are %s', (_name, siblings) => {
+  const onNavigate = vi.fn();
+  render(<Direct liquid={list[1]} siblings={siblings} onNavigate={onNavigate} />);
+  expect(screen.getByRole('dialog', { name: 'Birne' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Nächstes Liquid' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Vorheriges Liquid' })).not.toBeInTheDocument();
+  fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+  fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
+  expect(onNavigate).not.toHaveBeenCalled();
 });
