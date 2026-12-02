@@ -234,6 +234,8 @@ test('ticking a view box shows the field; a choice made in the view dialog is na
   const list = app.page.getByRole('checkbox', { name: 'Kaufdatum: Liste', exact: true });
   await list.click();
   await expect(list).toBeChecked();
+  // The tick shows at once and saves in the background; leave only once it is saved.
+  await expect(app.page.getByRole('status').filter({ hasText: 'Gespeichert' })).toBeVisible();
   await app.page.goto(app.url + '/liquids?view=list');
   await app.page.getByRole('button', { name: 'Anzeige', exact: true }).click();
   await app.page.getByRole('menuitem', { name: 'Spalten wählen…', exact: true }).click();
