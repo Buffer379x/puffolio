@@ -21,7 +21,14 @@ function added(iso: string, timeZone?: string) {
   if (!iso || Number.isNaN(at.getTime())) return null;
   const day = (d: Date) => {
     try {
-      return new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(d);
+      const parts = new Intl.DateTimeFormat('en', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(d);
+      const part = (type: string) => parts.find((p) => p.type === type)?.value;
+      return `${part('year')}-${part('month')}-${part('day')}`;
     } catch {
       return d.toISOString().slice(0, 10);
     }
@@ -130,8 +137,10 @@ export function LiquidDetail({
       // Only while this panel is the top dialog (not under the photo, a menu or a question).
       const own = body.current?.closest('dialog');
       if (!own || Array.from(document.querySelectorAll('dialog[open]')).at(-1) !== own) return;
-      // Arrows belong to the control that has focus: fields, the rating, menus, sliders.
+      // Arrows belong to the control that has focus: fields, the rating, menus, sliders,
+      // and anything outside this panel (another layer such as the quick search).
       const target = e.target as Element | null;
+      if (target && target !== document.body && !own.contains(target)) return;
       if (
         target?.closest?.(
           'input, select, textarea, [contenteditable], [role="menu"], [role="radiogroup"], [role="radio"], [role="slider"]',
@@ -178,7 +187,7 @@ export function LiquidDetail({
       pending.current.set(id, left);
       return left;
     };
-    queue.current = queue.current.then(async () => {
+    const task = queue.current.then(async () => {
       const base = confirmed.current.get(id);
       if (!base) return;
       let saved: Liquid;
@@ -200,6 +209,8 @@ export function LiquidDetail({
       onChange(saved);
       done?.(saved);
     });
+    // The queue goes on whatever a caller's callback does.
+    queue.current = task.catch((e) => report(id, 'Nicht gespeichert', e));
   };
 
   const setValue = (field: Field, value: Scalar, say: (v: Scalar) => string) => {
@@ -226,12 +237,14 @@ export function LiquidDetail({
     }
   };
 
+  /** Trash and export run once at a time, after any quick change still on its way. */
   const once = (title: string, fn: () => Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
     setProblem(undefined);
     const id = liquid.id;
-    void fn()
+    queue.current = queue.current
+      .then(fn)
       .catch((e) => report(id, title, e))
       .finally(() => {
         busy.current = false;
@@ -265,7 +278,6 @@ export function LiquidDetail({
       const blob = await download('/exports', { ids: [liquid.id] });
       const slug = liquid.name
         .toLocaleLowerCase('de')
-        .normalize('NFKD')
         .replace(/[^\p{L}\p{N}]+/gu, '-')
         .replace(/^-|-$/g, '');
       saveBlob(blob, `puffolio-${slug || 'liquid'}.zip`);
