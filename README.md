@@ -82,7 +82,7 @@ strengeres Laufzeitlimit bleibt erhalten. Details in der [Installation](docs/ins
 
 - [Sicherung, Wiederherstellung und Updates](docs/backup-restore.md)
 - [API-Vertrag](docs/api/openapi.yaml)
-- [Gestaltungsregeln](docs/design.md)
+- [Design-System](docs/DESIGN_SYSTEM.md)
 - [Release erstellen](docs/releasing.md)
 - [Sicherheit](SECURITY.md) und [Änderungen](CHANGELOG.md)
 
