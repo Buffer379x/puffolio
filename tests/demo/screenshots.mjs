@@ -40,7 +40,7 @@ try {
     if (signIn) {
       await page.goto(url + '/login');
       await page.getByLabel('Benutzername').fill(DEMO_LOGIN.username);
-      await page.getByLabel('Passwort').fill(DEMO_LOGIN.password);
+      await page.getByLabel('Passwort', { exact: true }).fill(DEMO_LOGIN.password);
       await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
       await page.waitForSelector('main h1');
     }
@@ -80,12 +80,12 @@ try {
   await shot(page, 'einstellungen-felder');
   await page.setViewportSize(DESKTOP);
   await open(page, '/tools/nicotine');
-  await page.getByLabel('Flaschenmenge').fill('120');
-  await page.getByLabel('Aroma').fill('10');
-  await page.getByLabel('Nikotinshots').fill('20');
-  await page.getByLabel('Stärke der Shots').fill('20');
-  await page.getByRole('button', { name: 'Berechnen', exact: true }).click();
-  await page.getByText('3,333 mg/ml').waitFor();
+  // The calculator follows the input; the mix bottle's name also contains the labels.
+  await page.getByLabel('Flaschenmenge', { exact: true }).fill('120');
+  await page.getByLabel('Aroma', { exact: true }).fill('10');
+  await page.getByLabel('Nikotinshots', { exact: true }).fill('20');
+  await page.getByLabel('Stärke der Shots', { exact: true }).fill('20');
+  await page.locator('.calc-hero__value', { hasText: '3,333' }).waitFor();
   await shot(page, 'nikotinrechner');
   await context.close();
 
