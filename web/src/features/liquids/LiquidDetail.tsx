@@ -426,7 +426,7 @@ export function LiquidDetail({
                 <LiquidImage liquid={liquid} tags={tags} />
               </div>
             ))}
-          <div className="detail__summary">
+          <div className={'detail__summary ' + (canEdit ? 'detail__summary--edit' : '')}>
             {maker && filled(makerText) && <p className="detail__maker">{String(makerText)}</p>}
             {rating &&
               (canEdit ? (
