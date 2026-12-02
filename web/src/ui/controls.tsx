@@ -185,28 +185,39 @@ export function UnitInput({ unit, ...p }: InputHTMLAttributes<HTMLInputElement> 
   );
 }
 
-export function Checkbox({ label, hint, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode }) {
+/**
+ * Checkbox and radio: the label is the accessible name, the hint its description. The hint
+ * sits inside the label so a click on it still toggles, but it is not part of the name.
+ */
+function Choice({
+  type,
+  label,
+  hint,
+  ...p
+}: ChoiceProps & { type: 'checkbox' | 'radio' }) {
+  const id = useId();
   return (
     <label className="check">
-      <input type="checkbox" {...p} />
+      <input
+        type={type}
+        aria-labelledby={id + '-l'}
+        aria-describedby={hint ? id + '-h' : undefined}
+        {...p}
+      />
       <span className="check__text">
-        {label}
-        {hint && <span className="check__hint">{hint}</span>}
+        <span id={id + '-l'}>{label}</span>
+        {hint && (
+          <span className="check__hint" id={id + '-h'}>
+            {hint}
+          </span>
+        )}
       </span>
     </label>
   );
 }
-export function Radio({ label, hint, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode }) {
-  return (
-    <label className="check">
-      <input type="radio" {...p} />
-      <span className="check__text">
-        {label}
-        {hint && <span className="check__hint">{hint}</span>}
-      </span>
-    </label>
-  );
-}
+type ChoiceProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: ReactNode; hint?: ReactNode };
+export const Checkbox = (p: ChoiceProps) => <Choice {...p} type="checkbox" />;
+export const Radio = (p: ChoiceProps) => <Choice {...p} type="radio" />;
 export function Switch({ label, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
   return (
     <label className="switch">
