@@ -222,9 +222,11 @@ export function DashboardPage() {
       {draft && (
         <p className="overview__hint" tabIndex={-1}>
           <Icon name="info" size="sm" />
-          <span className="overview__hint-fine">Widgets ziehen, um sie zu ordnen.</span>
-          <span className="overview__hint-coarse">Widgets über ihr Menü ordnen.</span>
-          <span>Änderungen gelten erst nach „Speichern“.</span>
+          <span>
+            <span className="overview__hint-fine">Widgets ziehen, um sie zu ordnen. </span>
+            <span className="overview__hint-coarse">Widgets über ihr Menü ordnen. </span>
+            Änderungen gelten erst nach „Speichern“.
+          </span>
         </p>
       )}
       {draft && <ErrorMessage error={a.error} />}
@@ -334,11 +336,12 @@ export function DashboardPage() {
               </Button>
             </div>
           )}
-          {bands(widgets, !!draft).map((group) =>
+          {/* One flat keyed list, so a widget that moves keeps its element (and focus). */}
+          {bands(widgets, !!draft).flatMap((group) =>
             group.band ? (
               <section
                 key={'band-' + group.items[0].w.id}
-                className="stat-band"
+                className={'stat-band ' + (group.items.length === 1 ? 'stat-band--single' : '')}
                 style={{ '--stats': group.items.length } as CSSProperties}
                 aria-label="Kennzahlen"
               >

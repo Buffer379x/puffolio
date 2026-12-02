@@ -147,9 +147,21 @@
 .widgets--editing .widget__link {
   visibility: hidden;
 }
-.widgets--editing .widget__head,
-.widgets--editing .stat {
+/* Room for the floating toolbar; a notice below it may use the full width. */
+.widgets--editing .widget__head {
   padding-right: 76px;
+}
+.widgets--editing .stat > .stat__label,
+.widgets--editing .stat > .stat__value {
+  margin-right: 60px;
+}
+.widgets--editing .stat > .widget__problem {
+  margin-top: var(--space-6);
+}
+@media (pointer: coarse) {
+  .widgets--editing .stat > .widget__problem {
+    margin-top: var(--space-8);
+  }
 }
 .widgets--editing .widget {
   cursor: grab;
@@ -293,12 +305,12 @@
 
 
 /* ---------------- Overview additions to the preview's rules ---------------- */
-.overview__hint {
-  flex-wrap: wrap;
-  column-gap: var(--space-1);
+/* A lone key figure keeps the whole band, also where bands have two columns. */
+.overview .stat-band--single {
+  grid-template-columns: minmax(0, 1fr);
 }
 .overview__hint > .icon {
-  margin-right: var(--space-1);
+  flex: none;
 }
 .overview__hint-coarse {
   display: none;
