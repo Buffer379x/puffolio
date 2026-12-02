@@ -101,17 +101,18 @@ it('adds and saves select options when randomUUID is unavailable', async () => {
   });
   mount(<FieldsSettings />);
   fireEvent.click(screen.getByRole('button', { name: 'Feld hinzufügen' }));
-  fireEvent.change(screen.getByLabelText('Feldname'), {
+  const dialog = screen.getByRole('dialog', { name: 'Feld hinzufügen' });
+  fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), {
     target: { value: 'Geschmack' },
   });
-  fireEvent.change(screen.getByLabelText('Feldtyp'), {
+  fireEvent.change(within(dialog).getByRole('combobox', { name: 'Typ' }), {
     target: { value: 'select' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Option hinzufügen' }));
   fireEvent.change(screen.getByLabelText('Option 1'), {
     target: { value: 'Frucht' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Feld anlegen' }));
   await waitFor(() => expect(saved?.config.options[0].label).toBe('Frucht'));
   expect(saved.config.options[0].id).toMatch(
     /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/,

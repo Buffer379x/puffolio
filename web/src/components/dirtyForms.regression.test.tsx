@@ -78,7 +78,8 @@ const cases = [
   },
   {
     name: 'field default',
-    title: 'Feld bearbeiten',
+    title: 'Feld „Notiz“',
+    discard: 'Verwerfen',
     component: () => <FieldsSettings />,
     open: async () =>
       fireEvent.click(await screen.findByRole('button', { name: 'Notiz bearbeiten' })),
@@ -134,7 +135,10 @@ it.each(cases)(
     c.draft();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Schließen' }));
     await screen.findByRole('dialog', { name: 'Änderungen verwerfen?' });
-    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
+    // The discard button names its action where the dialog has been redesigned.
+    fireEvent.click(
+      screen.getByRole('button', { name: ('discard' in c && c.discard) || 'Bestätigen' }),
+    );
     await waitFor(() =>
       expect(
         screen.queryByRole('dialog', { name: 'Änderungen verwerfen?' }),
