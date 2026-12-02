@@ -36,7 +36,7 @@ export function TagUsageWarning({ usage, field }: { usage: TagUsage; field?: Fie
       {isDefault && <p>Der Tag ist Standardwert dieses Felds. Neue Liquids erhalten ihn nicht mehr.</p>}
       {!!widgets && (
         <p>
-          {widgets === 1 ? '1 Dashboard-Widget filtert' : `${widgets} Dashboard-Widgets filtern`}{' '}
+          {widgets === 1 ? '1 Widget der Übersicht filtert' : `${widgets} Widgets der Übersicht filtern`}{' '}
           nach diesem Tag. Der Filter wird entfernt.
         </p>
       )}

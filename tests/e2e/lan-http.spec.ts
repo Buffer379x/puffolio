@@ -13,33 +13,32 @@ test('direct LAN HTTP creates widgets and options without a secure context', asy
     uuid: 'undefined',
     clipboard: 'undefined',
   });
-  await app.page.getByRole('button', { name: 'Dashboard anpassen', exact: true }).click();
+  await app.page.getByRole('button', { name: 'Anpassen', exact: true }).click();
   await app.page.getByRole('button', { name: 'Widget hinzufügen', exact: true }).click();
   let dialog = app.page.getByRole('dialog', {
     name: 'Widget hinzufügen',
     exact: true,
   });
-  await dialog.getByLabel('Widgettitel', { exact: true }).fill('LAN-Anzahl');
+  await dialog.getByRole('textbox', { name: /^Titel/ }).fill('LAN-Anzahl');
   await dialog.getByRole('button', { name: 'Übernehmen', exact: true }).click();
   await app.page.getByRole('button', { name: 'Speichern', exact: true }).click();
-  await expect(
-    app.page.getByRole('button', { name: 'Dashboard anpassen', exact: true }),
-  ).toBeVisible();
+  await expect(app.page.getByRole('button', { name: 'Anpassen', exact: true })).toBeVisible();
   const layout = await (await app.api.get('/api/v1/dashboard')).json();
   expect(layout.widgets.find((w: any) => w.title === 'LAN-Anzahl')?.id).toMatch(
     /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/,
   );
-  await goto(app, '/settings');
+  await app.page.goto(app.url + '/settings?section=fields');
+  await expect(app.page.getByRole('heading', { name: 'Felder', exact: true })).toBeVisible();
   await app.page.getByRole('button', { name: 'Feld hinzufügen', exact: true }).click();
   dialog = app.page.getByRole('dialog', {
     name: 'Feld hinzufügen',
     exact: true,
   });
-  await dialog.getByLabel('Feldname', { exact: true }).fill('LAN-Auswahl');
-  await dialog.getByLabel('Feldtyp', { exact: true }).selectOption('select');
+  await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('LAN-Auswahl');
+  await dialog.getByLabel('Typ', { exact: true }).selectOption('select');
   await dialog.getByRole('button', { name: 'Option hinzufügen', exact: true }).click();
   await dialog.getByLabel('Option 1', { exact: true }).fill('Frucht');
-  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Feld anlegen', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   const fields = await (await app.api.get('/api/v1/fields')).json();
   expect(fields.items.find((f: any) => f.label === 'LAN-Auswahl')?.config.options[0].label).toBe(
