@@ -59,7 +59,15 @@ export function LiquidTable({
       <th
         key={field?.id ?? label}
         scope="col"
-        className={field?.type === 'number' ? 'num' : key === 'shelf' ? 'table__shelf' : undefined}
+        className={
+          key === 'name'
+            ? 'table__namehead'
+            : field?.type === 'number'
+              ? 'num'
+              : key === 'shelf'
+                ? 'table__shelf'
+                : undefined
+        }
         data-type={field?.type}
         aria-sort={active ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}
       >

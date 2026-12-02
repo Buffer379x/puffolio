@@ -111,6 +111,43 @@
 }
 
 /* table cells */
+/* Typed values never break inside: dates, numbers with their unit, colours, stars. */
+.collection .table td:is(
+    [data-type='number'],
+    [data-type='date'],
+    [data-type='color'],
+    [data-type='rating'],
+    [data-type='boolean']
+  ) {
+  white-space: nowrap;
+}
+/* When many columns make the table scroll, the check boxes and the name stay at the left
+   edge, so every row keeps its name in view (the actions stay at the right edge). */
+.collection .table {
+  --check-col: 52px;
+}
+.collection .table .table__check {
+  width: var(--check-col);
+  min-width: var(--check-col);
+  max-width: var(--check-col);
+}
+.collection .table :is(.table__check, .table__namehead, .table__rowhead) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+.collection .table .table__check + :is(.table__namehead, .table__rowhead) {
+  left: var(--check-col);
+}
+.collection .table tbody :is(.table__check, .table__rowhead) {
+  background: var(--surface);
+}
+.collection .table tbody tr:hover :is(.table__check, .table__rowhead) {
+  background: var(--surface-hover);
+}
+.collection .table tbody tr[aria-selected='true'] :is(.table__check, .table__rowhead) {
+  background: var(--accent-soft);
+}
 .cell-liquid {
   display: flex;
   align-items: center;
