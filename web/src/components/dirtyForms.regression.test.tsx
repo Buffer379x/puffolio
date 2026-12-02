@@ -72,11 +72,16 @@ const cases = [
   },
   {
     name: 'view',
-    title: 'Ansicht',
+    title: 'Felder auf den Kacheln',
     component: () => <LiquidsPage query="?view=grid" />,
-    open: async () => fireEvent.click(await screen.findByRole('button', { name: 'Ansicht' })),
-    edit: () => fireEvent.click(screen.getByLabelText('Bilder anzeigen')),
-    draft: () => expect(screen.getByLabelText('Bilder anzeigen')).not.toBeChecked(),
+    open: async () => {
+      // An empty collection has no toolbar; the display menu appears with the first liquid.
+      await screen.findByRole('button', { name: 'Eins' });
+      fireEvent.click(screen.getByRole('button', { name: 'Anzeige' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Felder auf Kacheln wählen…' }));
+    },
+    edit: () => fireEvent.click(screen.getByLabelText('Notiz')),
+    draft: () => expect(screen.getByLabelText('Notiz')).not.toBeChecked(),
   },
   {
     name: 'field default',
@@ -102,7 +107,13 @@ it.each(cases)(
       else if (url.endsWith('/dashboard/query')) data = { items: [{ id: 'widget', count: 0 }] };
       else if (url.endsWith('/admin/users')) data = { items: [user] };
       else if (url.endsWith('/admin/system')) data = { version: 'test' };
-      else if (url.includes('/liquids?')) data = { items: [], total: 0, page: 1, pageSize: 24 };
+      else if (url.includes('/liquids?'))
+        data = {
+          items: [{ id: 'one', name: 'Eins', favorite: false, version: 1, values: {} }],
+          total: 1,
+          page: 1,
+          pageSize: 24,
+        };
       return new Response(JSON.stringify(data));
     });
     render(

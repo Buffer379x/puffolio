@@ -50,7 +50,14 @@ function setup(route: string, expireProfile = false) {
       result = me;
     } else if (url.endsWith('/preferences')) result = preferences;
     else if (url.endsWith('/fields')) result = { items: [], version: 1 };
-    else if (url.includes('/liquids?')) result = { items: [], total: 0, page: 1, pageSize: 24 };
+    // One liquid: an empty collection shows its empty state instead of the toolbar.
+    else if (url.includes('/liquids?'))
+      result = {
+        items: [{ id: 'one', name: 'Eins', favorite: false, version: 1, values: {} }],
+        total: 1,
+        page: 1,
+        pageSize: 24,
+      };
     else if (url.endsWith('/saved-views')) result = { items: [] };
     return new Response(JSON.stringify(result));
   });
@@ -58,7 +65,8 @@ function setup(route: string, expireProfile = false) {
 it('keeps search focus across debounce pauses and appends the next term to the query', async () => {
   setup('/liquids');
   render(<App />);
-  const search = await screen.findByRole('searchbox', { name: 'Liquids suchen' });
+  await screen.findByRole('button', { name: 'Eins' });
+  const search = screen.getByRole('searchbox', { name: 'Sammlung durchsuchen' });
   const actor = userEvent.setup();
   await actor.type(search, 'Zitrone');
   await waitFor(() => expect(new URLSearchParams(location.search).get('search')).toBe('Zitrone'));

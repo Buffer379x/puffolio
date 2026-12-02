@@ -70,10 +70,11 @@ it.each(['grid', 'list'])(
         <LiquidsPage query={'?view=' + view} />
       </AppContext.Provider>,
     );
-    const edit = () =>
-      view === 'grid'
-        ? screen.getByRole('button', { name: /bearbeiten$/ })
-        : screen.getByRole('button', { name: /bearbeiten$/ });
+    // Editing sits in the actions menu of the card or the row.
+    const edit = () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Aktionen für / }));
+      return screen.getByRole('menuitem', { name: 'Bearbeiten' });
+    };
     await screen.findByRole('button', { name: 'Original' });
     fireEvent.click(edit());
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Mein Entwurf' } });

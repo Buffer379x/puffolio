@@ -97,9 +97,9 @@ it('lists a card from top to bottom, one line per field', () => {
     'Name',
     'Hersteller',
     'Bewertung',
+    'Menge',
     'Haltbarkeit',
     'Aromen',
-    'Menge',
     'Kauf',
   ]);
 });
