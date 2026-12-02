@@ -1,6 +1,7 @@
 /**
- * In dialog order, row by row: through the spectrum from red to pink, with grey last. Rows of
- * eight, four on a phone.
+ * The 32 tag colours (ids are stored with every tag and match the API enum). In dialog order,
+ * row by row: through the spectrum from red to pink, with grey last. The picker is
+ * `PaletteGrid` in src/ui: rows of eight, four on a phone.
  */
 export const palette = [
   ['red', 'Rot', '#E9ADA8'],
@@ -58,45 +59,4 @@ export const legacyPaletteIds = [
 const fallbackColor = '#C5E879';
 export function paletteColor(id: string) {
   return palette.find((p) => p[0] === id)?.[2] || fallbackColor;
-}
-export function PalettePicker({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (s: string) => void;
-}) {
-  return (
-    <div className="palette-picker" role="group" aria-label="Tagfarbe">
-      {palette.map(([id, name, color], i) => (
-        <button
-          type="button"
-          key={id}
-          style={{ backgroundColor: color }}
-          aria-label={name}
-          aria-pressed={id === value}
-          onClick={() => onChange(id)}
-          onKeyDown={(e) => {
-            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-              e.preventDefault();
-              const columns = matchMedia('(max-width: 600px)').matches ? 4 : 8;
-              const step =
-                e.key === 'ArrowLeft'
-                  ? -1
-                  : e.key === 'ArrowRight'
-                    ? 1
-                    : e.key === 'ArrowUp'
-                      ? -columns
-                      : columns;
-              const next = (i + step + palette.length) % palette.length;
-              onChange(palette[next][0]);
-              (e.currentTarget.parentElement?.children[next] as HTMLElement)?.focus();
-            }
-          }}
-        >
-          {value === id ? '✓' : ''}
-        </button>
-      ))}
-    </div>
-  );
 }

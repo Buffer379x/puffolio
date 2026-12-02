@@ -35,7 +35,7 @@ it('treats Escape as cancel and restores the opener after closing', () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(opener).toHaveFocus();
 });
-it('offers native rating radios for 10 stars and a distinct unset state', () => {
+it('offers rating radios for 10 stars and a distinct unset state', () => {
   let value: unknown;
   render(
     <RatingInput
@@ -47,11 +47,26 @@ it('offers native rating radios for 10 stars and a distinct unset state', () => 
       }}
     />,
   );
+  expect(screen.getByRole('radiogroup', { name: 'Geschmack' })).toBeInTheDocument();
   expect(screen.getAllByRole('radio')).toHaveLength(10);
+  expect(screen.getByRole('radio', { name: 'Geschmack: 3 von 10' })).toBeChecked();
   fireEvent.click(screen.getByRole('radio', { name: 'Geschmack: 10 von 10' }));
   expect(value).toBe(10);
-  fireEvent.click(screen.getByRole('button', { name: 'Geschmack entfernen' }));
+  // Choosing the current rating again removes it: no rating differs from any star count.
+  fireEvent.click(screen.getByRole('radio', { name: 'Geschmack: 3 von 10' }));
   expect(value).toBeNull();
+});
+it('moves the rating focus with the arrow keys without choosing, one tab stop', () => {
+  const onChange = vi.fn();
+  render(<RatingInput label="Bewertung" stars={5} value={2} onChange={onChange} />);
+  const stars = screen.getAllByRole('radio');
+  expect(stars.filter((s) => s.tabIndex === 0)).toEqual([stars[1]]);
+  stars[1].focus();
+  fireEvent.keyDown(stars[1], { key: 'ArrowRight' });
+  expect(stars[2]).toHaveFocus();
+  fireEvent.keyDown(stars[2], { key: 'Home' });
+  expect(stars[0]).toHaveFocus();
+  expect(onChange).not.toHaveBeenCalled();
 });
 it('cancels only the nested crop and retains the parent draft, modal and crop opener', () => {
   const outerClose = vi.fn();

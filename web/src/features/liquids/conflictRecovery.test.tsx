@@ -77,29 +77,34 @@ it.each(['grid', 'list'])(
     };
     await screen.findByRole('button', { name: 'Original' });
     fireEvent.click(edit());
-    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Mein Entwurf' } });
+    const name = () => screen.getByRole('textbox', { name: 'Name' });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), {
+      target: { value: 'Mein Entwurf' },
+    });
     current = { ...current, name: 'Aktueller Stand', version: 2 };
-    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    await screen.findByText('Geändert');
+    fireEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Deine Eingaben bleiben erhalten.');
     fireEvent.click(screen.getByRole('button', { name: 'Aktuellen Stand vergleichen' }));
-    await screen.findByText(/Aktueller Stand · Version 2/);
-    expect(screen.getByLabelText('Name')).toHaveValue('Mein Entwurf');
+    const compared = await screen.findByRole('region', { name: 'Aktueller Stand' });
+    expect(compared).toHaveTextContent(/Version\s*2/);
+    expect(compared).toHaveTextContent(/Name\s*Aktueller Stand/);
+    expect(name()).toHaveValue('Mein Entwurf');
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
     fireEvent.click(
       within(screen.getByRole('dialog', { name: 'Änderungen verwerfen?' })).getByRole('button', {
         name: 'Abbrechen',
       }),
     );
-    expect(screen.getByLabelText('Name')).toHaveValue('Mein Entwurf');
+    expect(name()).toHaveValue('Mein Entwurf');
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     fireEvent.click(edit());
-    expect(await screen.findByLabelText('Name')).toHaveValue('Aktueller Stand');
-    fireEvent.change(screen.getByLabelText('Name'), {
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue('Aktueller Stand');
+    fireEvent.change(name(), {
       target: { value: 'Bewusst neu bearbeitet' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(writes).toEqual([1, 2]);
     expect(current.name).toBe('Bewusst neu bearbeitet');
@@ -119,7 +124,7 @@ it('does not expose an editable stale fallback when the fresh-record load fails'
     </AppContext.Provider>,
   );
   await screen.findByText('Neu laden fehlgeschlagen');
-  expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Speichern' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Änderungen speichern' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Erneut versuchen' })).toBeInTheDocument();
 });

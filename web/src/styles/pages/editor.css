@@ -6,24 +6,84 @@
   gap: var(--space-8);
   align-items: start;
 }
+.editor--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.editor__notice,
+.editor__compare {
+  margin-bottom: var(--space-5);
+}
+.editor__compare {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.editor__compare-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
 .editor__media {
   position: sticky;
   top: 0;
   display: grid;
   gap: var(--space-3);
 }
-.editor__image-actions {
+/* The photo names its group for screen readers; the picture itself is the label. */
+.editor__photo:not(.editor__photo--required) > .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.editor__photo {
+  gap: var(--space-3);
+}
+.editor__image .liquid-image {
+  border-radius: var(--radius-md);
+}
+.image-input__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+}
+/* The file input is visually hidden inside its label; the label shows its focus. */
+.image-input__upload {
+  cursor: pointer;
+}
+.image-input__upload:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.image-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.image-input__error {
+  flex-basis: 100%;
 }
 .editor__fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4) var(--space-5);
+  align-items: start;
 }
 .editor__wide {
   grid-column: 1 / -1;
+}
+/* Five 44 px touch stars do not fit half a row. */
+@media (pointer: coarse) {
+  .editor__fields > .field--rating {
+    grid-column: 1 / -1;
+  }
+}
+.editor__fields .rating-input {
+  flex-wrap: wrap;
 }
 .editor__name {
   height: 44px;
@@ -37,24 +97,41 @@
   }
   .editor__media {
     position: static;
+  }
+  /* Phone: a small picture with its buttons beside it. */
+  .editor__photo {
     grid-template-columns: 112px minmax(0, 1fr);
+    column-gap: var(--space-3);
     align-items: start;
   }
-  .editor__media > :not(.editor__image) {
+  .editor__photo > :not(.editor__image) {
     grid-column: 2;
   }
-  .editor__image {
+  .editor__photo > .editor__image {
     grid-row: span 3;
+  }
+  .editor__photo--required > .field__label {
+    grid-column: 1 / -1;
+  }
+  .editor__media > .check {
+    margin-left: calc(112px + var(--space-3));
   }
   .editor__fields {
     grid-template-columns: 1fr;
   }
 }
+
+/* Colour: the native picker as a swatch, the hex value to type, and "Entfernen". */
 .color-input {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-height: var(--control-md);
+}
+.color-input__hex {
+  width: 8.5em;
+  flex: none;
 }
 .color-input__swatch {
   width: var(--control-md);
@@ -64,6 +141,7 @@
   border-radius: var(--radius-md);
   background: var(--surface);
   cursor: pointer;
+  flex: none;
 }
 .color-input__swatch::-webkit-color-swatch-wrapper {
   padding: 0;
@@ -72,44 +150,106 @@
   border: 0;
   border-radius: var(--radius-sm);
 }
+.color-input__swatch::-moz-color-swatch {
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------------- Bildausschnitt ----------------
+ * The frame is the square that is kept; the photo around it stays visible under the scrim. */
 .crop {
   position: relative;
+  width: min(100%, 56dvh);
   aspect-ratio: 1;
+  margin: 0 auto;
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--stage);
   touch-action: none;
   cursor: grab;
 }
-.crop img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.crop--dragging {
+  cursor: grabbing;
+}
+.crop__area {
+  position: absolute;
+  inset: 8%;
+}
+.crop__area img {
+  position: absolute;
+  left: var(--crop-left);
+  top: var(--crop-top);
+  width: var(--crop-width);
+  height: var(--crop-height);
+  max-width: none;
   user-select: none;
+  pointer-events: none;
 }
 .crop__frame {
   position: absolute;
-  inset: 8%;
+  inset: 0;
   border: 2px solid var(--brand-white);
   border-radius: var(--radius-sm);
   box-shadow: 0 0 0 999px var(--scrim);
   pointer-events: none;
 }
 .crop__controls {
-  display: flex;
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.crop__control {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3);
-  margin: var(--space-4) 0 var(--space-2);
-  color: var(--text-muted);
+  min-height: var(--control-sm);
 }
-.crop__controls input {
-  flex: 1;
+.crop__control input {
+  width: 100%;
   accent-color: var(--accent);
 }
+@media (pointer: coarse) {
+  .crop__control input {
+    height: var(--control-lg);
+  }
+}
+.crop-dialog .notice {
+  margin-bottom: var(--space-4);
+}
+
+/* ---------------- Neuer Tag ---------------- */
+/* PaletteGrid moves four swatches per arrow row on a phone, so it shows four columns there;
+ * on other touch screens the eight columns get 40 px swatches. */
+@media (max-width: 599px) {
+  .tag-dialog .palette {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tag-dialog .palette__swatch {
+    width: 100%;
+    height: 44px;
+  }
+}
+@media (min-width: 600px) and (pointer: coarse) {
+  .tag-dialog .palette {
+    grid-template-columns: repeat(8, 40px);
+    gap: 6px;
+  }
+  .tag-dialog .palette__swatch {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-width: 599px), (pointer: coarse) {
+  .tag-dialog .palette__swatch[aria-checked='true']::after {
+    left: calc(50% - 5px);
+    top: calc(50% - 4px);
+  }
+}
+
 .option-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-3);
 }
-

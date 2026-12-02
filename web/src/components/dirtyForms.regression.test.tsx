@@ -52,11 +52,12 @@ const cases = [
       />
     ),
     open: async () => {},
-    edit: () =>
-      fireEvent.change(screen.getByLabelText('Tagname'), { target: { value: 'Entwurf' } }),
-    draft: () => expect(screen.getByLabelText('Tagname')).toHaveValue('Entwurf'),
+    edit: () => fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Entwurf' } }),
+    draft: () => expect(screen.getByLabelText('Name')).toHaveValue('Entwurf'),
+    discard: 'Verwerfen',
   },
   {
+    discard: 'Verwerfen',
     name: 'widget',
     title: 'Widget bearbeiten',
     component: () => <DashboardPage />,
@@ -71,6 +72,7 @@ const cases = [
     draft: () => expect(screen.getByLabelText(/^Titel/)).toHaveValue('Entwurf'),
   },
   {
+    discard: 'Verwerfen',
     name: 'view',
     title: 'Felder auf den Kacheln',
     component: () => <LiquidsPage query="?view=grid" />,
