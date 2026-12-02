@@ -84,13 +84,15 @@ test('409 keeps visible draft and hidden field values survive subsequent edit', 
     name: 'Anderer Stand',
   });
   await app.page.getByRole('button', { name: 'Änderungen speichern', exact: true }).click();
-  await expect(app.page.getByRole('alert').first()).toContainText('Deine Eingaben bleiben erhalten');
+  await expect(app.page.getByRole('alert').first()).toContainText(
+    'Deine Eingaben bleiben erhalten',
+  );
   await expect(name).toHaveValue('Mein Entwurf');
   // The current state is one click away and the draft stays as it is.
   await app.page.getByRole('button', { name: 'Aktuellen Stand vergleichen', exact: true }).click();
-  await expect(app.page.getByRole('region', { name: 'Aktueller Stand', exact: true })).toContainText(
-    'Anderer Stand',
-  );
+  await expect(
+    app.page.getByRole('region', { name: 'Aktueller Stand', exact: true }),
+  ).toContainText('Anderer Stand');
   await expect(name).toHaveValue('Mein Entwurf');
   await app.page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await app.page.getByRole('button', { name: 'Verwerfen', exact: true }).click();

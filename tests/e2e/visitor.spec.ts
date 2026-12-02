@@ -23,7 +23,9 @@ test('visitors read, search, sort and switch views but cannot change anything', 
   await page.goto(server.url + '/liquids');
   // The list is the default view; phones show it as rows instead of a table.
   const phone = isPhone(page);
-  const list = phone ? page.getByRole('list', { name: 'Liquids', exact: true }) : page.getByRole('table');
+  const list = phone
+    ? page.getByRole('list', { name: 'Liquids', exact: true })
+    : page.getByRole('table');
   const rows = phone ? list.getByRole('listitem') : page.locator('tbody tr');
   await expect(list).toBeVisible();
   await expect(page.getByRole('button', { name: 'Öffentlich', exact: true })).toBeVisible();
@@ -39,9 +41,8 @@ test('visitors read, search, sort and switch views but cannot change anything', 
     if (!phone) return page.getByRole('button', { name: 'Liquid', exact: true }).click();
     // Rows have no column headers: the sort menu offers the same order.
     await page.getByRole('button', { name: /^Sortierung: / }).click();
-    await page
-      .getByRole('menuitemradio', { name: direction === 'aufsteigend' ? 'Name' : 'Absteigend', exact: true })
-      .click();
+    const item = direction === 'aufsteigend' ? 'Name' : 'Absteigend';
+    await page.getByRole('menuitemradio', { name: item, exact: true }).click();
     await expect(
       page.getByRole('button', { name: 'Sortierung: Name, ' + direction, exact: true }),
     ).toBeVisible();
@@ -192,7 +193,10 @@ test('new fields appear immediately and the whole card opens the detail', async 
   ).toBeVisible();
   await app.page.keyboard.press('Escape');
   await goto(app, '/liquids?view=grid');
-  const image = app.page.locator('article.liquid-card').filter({ hasText: 'Kartenklick' }).locator('.liquid-image');
+  const image = app.page
+    .locator('article.liquid-card')
+    .filter({ hasText: 'Kartenklick' })
+    .locator('.liquid-image');
   await expect(image).toBeVisible();
   const box = (await image.boundingBox())!;
   expect(Math.abs(box.width - box.height)).toBeLessThan(1);

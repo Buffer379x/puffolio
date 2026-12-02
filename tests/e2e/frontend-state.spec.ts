@@ -153,7 +153,9 @@ test('new pink tags reach cards detail and filter options without reload', async
   await expect(badge).toBeVisible();
   // Tags carry their palette colour in --tag; the background is a tint of it.
   expect(
-    await badge.evaluate((el) => getComputedStyle(el).getPropertyValue('--tag').trim().toUpperCase()),
+    await badge.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue('--tag').trim().toUpperCase(),
+    ),
   ).toBe('#D9B4D7');
   await app.page.getByRole('button', { name: 'Tagtest', exact: true }).click();
   await expect(app.page.getByRole('dialog').getByText('Rosatag', { exact: true })).toBeVisible();
@@ -193,7 +195,9 @@ test('expired profile writes reopen login and preserve the edited display name',
   await expect(login).not.toBeVisible();
   await expect(app.page.getByLabel('Anzeigename', { exact: true })).toHaveValue('Profilentwurf');
   await app.page.getByRole('button', { name: 'Speichern', exact: true }).click();
-  await expect(app.page.getByRole('status').filter({ hasText: 'Profil gespeichert' })).toBeVisible();
+  await expect(
+    app.page.getByRole('status').filter({ hasText: 'Profil gespeichert' }),
+  ).toBeVisible();
   expect((await (await app.api.get('/api/v1/me')).json()).user.displayName).toBe('Profilentwurf');
 });
 test('dirty widget and existing default close only after explicit discard confirmation', async ({

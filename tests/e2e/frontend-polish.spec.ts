@@ -93,7 +93,8 @@ test('typed table values stay unbroken, actions align and bounded scrolling reac
           return {
             right: box.right,
             scroll: row.scrollWidth - row.clientWidth,
-            nameLines: name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight),
+            nameLines:
+              name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight),
             numberHeight: number.getBoundingClientRect().height,
             numberLine: parseFloat(getComputedStyle(number).lineHeight) || 20,
           };
@@ -105,11 +106,13 @@ test('typed table values stay unbroken, actions align and bounded scrolling reac
         expect(row.nameLines).toBeLessThanOrEqual(2.05);
         expect(row.numberHeight).toBeLessThanOrEqual(row.numberLine + 1);
       }
-      expect(await app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      );
+      expect(
+        await app.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      ).toBe(true);
       await app.page.getByRole('button', { name: 'Anzeige', exact: true }).click();
-      await app.page.getByRole('menuitemcheckbox', { name: 'Mehrere auswählen', exact: true }).click();
+      await app.page
+        .getByRole('menuitemcheckbox', { name: 'Mehrere auswählen', exact: true })
+        .click();
       const a = app.page.getByRole('checkbox', { name: 'Geometrie A auswählen', exact: true });
       const label = a.locator('xpath=..');
       const hitbox = (await label.boundingBox())!;

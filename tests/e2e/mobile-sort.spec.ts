@@ -32,7 +32,8 @@ test('mobile sorting keeps ordinary labels readable and long field names availab
               left: rect.left,
               right: rect.right,
               clipped:
-                text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 1,
+                text.scrollWidth > text.clientWidth + 1 ||
+                text.scrollHeight > text.clientHeight + 1,
             };
           }),
           scroll: document.documentElement.scrollWidth,
