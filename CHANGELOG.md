@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 1.0.0 – 2026-12-02
 
 Neues Erscheinungsbild „Feinschliff“. Nur die Oberfläche ändert sich: kein neues Datenbankschema,
 keine Änderung an API und Konfiguration. Ein Rückweg auf 0.4.1 ist möglich.
@@ -13,7 +13,7 @@ keine Änderung an API und Konfiguration. Ein Rückweg auf 0.4.1 ist möglich.
   Erscheinungsbild, Profil und Abmelden liegen im Kontomenü.
 - Besucher starten in der Sammlung.
 - Sammlung: Sortierung und Anzeige sind Menüs, Filter ein Seitenpanel mit Trefferzahl und Schnellfiltern.
-  Gespeicherte Ansichten stehen als Leiste über der Liste. Auf schmalen Bildschirmen wird die
+  Gespeicherte Ansichten stehen als Leiste über der Sammlung. Auf schmalen Bildschirmen wird die
   Tabelle zu Zeilen.
 - Ein Liquid öffnet sich im Seitenpanel. Dort lassen sich Bewertung und Status direkt ändern, und
   es geht zum vorherigen und nächsten Liquid. „In Papierkorb“ fragt nicht mehr nach, sondern bietet
