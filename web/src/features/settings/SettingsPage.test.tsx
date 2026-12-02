@@ -131,7 +131,7 @@ it('warns with the numbers before a used tag is deleted', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Minze löschen' }));
   const warning = await screen.findByRole('dialog', { name: 'Tag „Minze“ löschen?' });
   expect(warning).toHaveTextContent('Dieser Tag ist 3 Liquids zugeordnet, davon 1 im Papierkorb.');
-  expect(warning).toHaveTextContent('1 Dashboard-Widget filtert nach diesem Tag.');
+  expect(warning).toHaveTextContent('1 Widget der Übersicht filtert nach diesem Tag.');
   expect(within(warning).getByRole('button', { name: 'Vorher Sammlung exportieren' })).toBeVisible();
   fireEvent.click(within(warning).getByRole('button', { name: 'Tag löschen' }));
   await waitFor(() =>
