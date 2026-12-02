@@ -633,3 +633,23 @@
 .steps .code {
   overflow-wrap: anywhere;
 }
+.check-field {
+  display: grid;
+  gap: 2px;
+}
+.check-field__hint {
+  padding-left: calc(18px + var(--space-2));
+}
+/* Phones: archive and delete share the first row of the footer, cancel and save the second. */
+@media (max-width: 599px) {
+  .field-dialog .dialog__foot:has(.dialog__foot-start) {
+    flex-wrap: wrap;
+  }
+  .field-dialog .dialog__foot-start {
+    flex: 1 0 100%;
+  }
+  .field-dialog .dialog__foot-start > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

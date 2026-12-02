@@ -63,18 +63,25 @@ export function FieldsSettings() {
       await refresh();
       toast(f.archived ? `„${f.label}“ ist wieder aktiv` : `„${f.label}“ archiviert, Werte bleiben erhalten`);
     });
+  // The tick shows at once; it goes back if saving fails.
+  const [ticking, setTicking] = useState<{ id: string; key: string; on: boolean }>();
   const toggle = (f: Field, key: (typeof places)[number][0], on: boolean) => {
     // Not disabled while saving: a disabled checkbox would drop the keyboard focus.
     if (a.busy) return;
-    void a.run(async () => {
-      await api('/fields/' + f.id, 'PATCH', {
-        version: f.version,
-        visibility: { ...f.visibility, [key]: on },
-      });
-      await refresh();
-      flash();
-    });
+    setTicking({ id: f.id, key, on });
+    void a
+      .run(async () => {
+        await api('/fields/' + f.id, 'PATCH', {
+          version: f.version,
+          visibility: { ...f.visibility, [key]: on },
+        });
+        await refresh();
+        flash();
+      })
+      .finally(() => setTicking(undefined));
   };
+  const checked = (f: Field, key: (typeof places)[number][0]) =>
+    ticking?.id === f.id && ticking.key === key ? ticking.on : f.visibility[key];
   const dragOver = (e: DragEvent<HTMLTableRowElement>, id: string) => {
     if (!drag) return;
     e.preventDefault();
@@ -198,7 +205,7 @@ export function FieldsSettings() {
                           <input
                             type="checkbox"
                             aria-label={`${f.label}: ${label}`}
-                            checked={f.visibility[key]}
+                            checked={checked(f, key)}
                             disabled={f.archived || (key === 'form' && f.required)}
                             onChange={(e) => toggle(f, key, e.target.checked)}
                           />
@@ -298,28 +305,30 @@ export function FieldsSettings() {
             });
           }}
         >
-          <p>
-            {deletion.values
-              ? deletion.values === 1
-                ? '1 Liquid verliert seinen Wert in diesem Feld. '
-                : `${deletion.values} Liquids verlieren ihren Wert in diesem Feld. `
-              : 'Kein Liquid hat einen Wert in diesem Feld. '}
-            Das lässt sich nicht rückgängig machen. Wer die Werte behalten will, archiviert das
-            Feld stattdessen.
-          </p>
-          <div>
-            <Button
-              icon="download"
-              onClick={() =>
-                void removal.run(async () =>
-                  saveBlob(await download('/exports', {}), 'puffolio-sammlung.zip'),
-                )
-              }
-            >
-              Vorher Sammlung exportieren
-            </Button>
+          <div className="stack-3">
+            <p>
+              {deletion.values
+                ? deletion.values === 1
+                  ? '1 Liquid verliert seinen Wert in diesem Feld. '
+                  : `${deletion.values} Liquids verlieren ihren Wert in diesem Feld. `
+                : 'Kein Liquid hat einen Wert in diesem Feld. '}
+              Das lässt sich nicht rückgängig machen. Wer die Werte behalten will, archiviert das
+              Feld stattdessen.
+            </p>
+            <div>
+              <Button
+                icon="download"
+                onClick={() =>
+                  void removal.run(async () =>
+                    saveBlob(await download('/exports', {}), 'puffolio-sammlung.zip'),
+                  )
+                }
+              >
+                Vorher Sammlung exportieren
+              </Button>
+            </div>
+            <ErrorMessage error={removal.error} />
           </div>
-          <ErrorMessage error={removal.error} />
         </Confirm>
       )}
     </div>

@@ -264,22 +264,24 @@ export function TagsSettings() {
             if (!a.busy) remove(deletion.tag);
           }}
         >
-          <TagUsageWarning usage={deletion.usage} field={field} />
-          {!!deletion.usage.liquids && (
-            <div>
-              <Button
-                icon="download"
-                onClick={() =>
-                  void a.run(async () =>
-                    saveBlob(await download('/exports', {}), 'puffolio-sammlung.zip'),
-                  )
-                }
-              >
-                Vorher Sammlung exportieren
-              </Button>
-            </div>
-          )}
-          <ErrorMessage error={a.error} />
+          <div className="stack-3">
+            <TagUsageWarning usage={deletion.usage} field={field} />
+            {!!deletion.usage.liquids && (
+              <div>
+                <Button
+                  icon="download"
+                  onClick={() =>
+                    void a.run(async () =>
+                      saveBlob(await download('/exports', {}), 'puffolio-sammlung.zip'),
+                    )
+                  }
+                >
+                  Vorher Sammlung exportieren
+                </Button>
+              </div>
+            )}
+            <ErrorMessage error={a.error} />
+          </div>
         </Confirm>
       )}
     </div>

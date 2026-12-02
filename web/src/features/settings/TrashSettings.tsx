@@ -296,8 +296,10 @@ export function TrashSettings({ onChange }: { onChange: () => void }) {
             });
           }}
         >
-          <p>Das Liquid und sein Foto werden entfernt. Das lässt sich nicht rückgängig machen.</p>
-          <ErrorMessage error={purging.error} />
+          <div className="stack-3">
+            <p>Das Liquid und sein Foto werden entfernt. Das lässt sich nicht rückgängig machen.</p>
+            <ErrorMessage error={purging.error} />
+          </div>
         </Confirm>
       )}
     </div>

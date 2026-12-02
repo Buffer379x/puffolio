@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { api } from '../../app/api';
 import { useAction, useDirty } from '../../app/state';
 import { createUUID } from '../../app/uuid';
@@ -40,6 +40,31 @@ export const places = [
   ['grid', 'Kachel'],
 ] as const;
 const searchableTypes: FieldType[] = ['text', 'longtext', 'tags'];
+
+/**
+ * A checkbox whose hint describes it instead of being part of its name, so "Pflichtfeld"
+ * stays the accessible name. (ui/controls Checkbox puts the hint inside the label.)
+ */
+function CheckField({
+  label,
+  hint,
+  ...p
+}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="check-field">
+      <label className="check">
+        <input type="checkbox" aria-describedby={hint ? id : undefined} {...p} />
+        <span className="check__text">{label}</span>
+      </label>
+      {hint && (
+        <span className="check__hint check-field__hint" id={id}>
+          {hint}
+        </span>
+      )}
+    </div>
+  );
+}
 
 const blank = (): Field => ({
   id: '',
@@ -96,6 +121,7 @@ export function FieldDialog({
       : v;
   const options = draft.config.options || [];
   const save = () => {
+    if (a.busy) return;
     if (!draft.label.trim()) return setNameError('Namen eingeben.');
     void a.run(async () => {
       const d = structuredClone(draft);
@@ -358,7 +384,7 @@ export function FieldDialog({
             )}
           </FormField>
           <div className="stack-3">
-            <Checkbox
+            <CheckField
               label="Pflichtfeld"
               hint={
                 field
@@ -404,21 +430,21 @@ export function FieldDialog({
               </div>
             )}
             {searchableTypes.includes(draft.type) && (
-              <Checkbox
+              <CheckField
                 label="Durchsuchbar"
                 hint="Die Suche der Sammlung findet Werte dieses Feldes."
                 checked={!!draft.config.searchable}
                 onChange={(e) => config({ searchable: e.target.checked })}
               />
             )}
-            <Checkbox
+            <CheckField
               label="Filterbar"
               hint="Erscheint im Filter der Sammlung."
               checked={!!draft.config.filterable}
               onChange={(e) => config({ filterable: e.target.checked })}
             />
             {draft.type === 'date' && (
-              <Checkbox
+              <CheckField
                 label="Heute beim Anlegen"
                 hint="Neue Liquids erhalten das heutige Datum."
                 checked={!!draft.config.defaultToday}
@@ -430,7 +456,7 @@ export function FieldDialog({
             )}
             {(scalar || !!field) && !draft.config.defaultToday && (
               <>
-                <Checkbox
+                <CheckField
                   label="Standardwert für neue Liquids"
                   checked={defaultEnabled}
                   onChange={(e) => setDefaultEnabled(e.target.checked)}
