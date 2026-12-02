@@ -2302,8 +2302,6 @@ button.bar-list__row:hover {
 /* Touch: text links and chart rows that act as buttons are at least 40 px high (review C-09). */
 @media (pointer: coarse) {
   .widget__link,
-  button.legend__row,
-  button.bar-list__row,
   .stat__value,
   .calc-help summary,
   .auth__back,
@@ -2314,10 +2312,14 @@ button.bar-list__row:hover {
     align-items: center;
     min-height: 40px;
   }
-  button.legend__row,
-  button.bar-list__row,
   .calc-help summary {
     display: flex;
+  }
+  /* Chart rows keep their grid columns; only their height grows. */
+  button.legend__row,
+  button.bar-list__row {
+    align-items: center;
+    min-height: 40px;
   }
   .table__check .check {
     min-height: 44px;

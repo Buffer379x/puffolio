@@ -368,13 +368,4 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
-/*
- * Touch: the shared rule that makes chart rows 40 px high also sets display:flex, which drops
- * their grid columns (bars collapse to a sliver). Scoped here until components.css keeps grid.
- */
-@media (pointer: coarse) {
-  .overview button.bar-list__row,
-  .overview button.legend__row {
-    display: grid;
-  }
-}
+
