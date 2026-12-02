@@ -80,7 +80,7 @@
 }
 
 /* The expired-session dialog: the sign-in form sits below the explanation. */
-.dialog__lead {
+.session-lead {
   margin: 0 0 var(--space-4);
   color: var(--text-2);
 }

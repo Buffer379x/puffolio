@@ -189,7 +189,7 @@ export function App() {
             </Button>
           }
         >
-          <p className="dialog__lead">
+          <p className="session-lead">
             Erneut anmelden, um den Entwurf fortzusetzen. Als Besucher weiter verwirft ungespeicherte
             Änderungen.
           </p>
